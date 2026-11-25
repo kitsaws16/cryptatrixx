@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isVerifiedSchoolAccount() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^@]+@tagoreint\\.com$');
+    }
+
+    function isModerator() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/moderators/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/moderators/$(request.auth.token.email.lower())).data.role == 'moderator';
+    }
+
+    match /users/{userId} {
+      allow get: if isVerifiedSchoolAccount() && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedSchoolAccount()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'className', 'section', 'role', 'profileComplete'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'email', 'className', 'section', 'role', 'profileComplete'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.className == ''
+        && request.resource.data.section == ''
+        && request.resource.data.role == 'student'
+        && request.resource.data.profileComplete == false;
+
+      allow update: if isVerifiedSchoolAccount()
+        && request.auth.uid == userId
+        && resource.data.role == 'student'
+        && request.resource.data.keys().hasOnly([
+          'name', 'email', 'className', 'section', 'role', 'profileComplete'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'className', 'section', 'profileComplete'
+        ])
+        && request.resource.data.className is string
+        && request.resource.data.className.size() > 0
+        && request.resource.data.className.size() <= 20
+        && request.resource.data.section is string
+        && request.resource.data.section.size() > 0
+        && request.resource.data.section.size() <= 10
+        && request.resource.data.profileComplete == true;
+
+      allow delete: if false;
+    }
+
+    match /moderators/{moderatorEmail} {
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == moderatorEmail;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    match /challenges/{challengeId} {
+      allow get, list: if isModerator()
+        || (isVerifiedSchoolAccount() && resource.data.published == true);
+      allow create, update, delete: if isModerator();
+    }
+
+    match /challengeAnswers/{challengeId} {
+      allow read, write: if isModerator();
+    }
+  }
+}

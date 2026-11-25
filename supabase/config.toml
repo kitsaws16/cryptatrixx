@@ -1,0 +1,2 @@
+[functions.challenge-api]
+verify_jwt = false

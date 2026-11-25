@@ -1,0 +1,210 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5.9.6'
+
+const firebaseProjectId = Deno.env.get('FIREBASE_PROJECT_ID')
+const supabaseUrl = Deno.env.get('SUPABASE_URL')
+const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+
+if (!firebaseProjectId || !supabaseUrl || !serviceRoleKey) {
+  throw new Error('Challenge API environment is incomplete.')
+}
+
+const firebaseKeys = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+)
+const supabase = createClient(supabaseUrl, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+})
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+interface PublishedChallenge {
+  id: string
+  order: number
+}
+
+class AuthenticationError extends Error {}
+
+function respond(body: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+}
+
+async function getStudentUid(request: Request): Promise<{ uid: string; token: string }> {
+  const authorization = request.headers.get('Authorization')
+  const match = authorization?.match(/^Bearer\s+(.+)$/i)
+  if (!match) throw new AuthenticationError('Sign in with an approved school Google account.')
+
+  try {
+    const { payload } = await jwtVerify(match[1], firebaseKeys, {
+      issuer: `https://securetoken.google.com/${firebaseProjectId}`,
+      audience: firebaseProjectId,
+    })
+    const firebaseClaims = payload.firebase as { sign_in_provider?: unknown } | undefined
+    if (
+      typeof payload.sub !== 'string'
+      || payload.email_verified !== true
+      || typeof payload.email !== 'string'
+      || !/^[^@]+@tagoreint\.com$/i.test(payload.email)
+      || firebaseClaims?.sign_in_provider !== 'google.com'
+    ) {
+      throw new AuthenticationError('Sign in with a verified @tagoreint.com Google account.')
+    }
+
+    return { uid: payload.sub, token: match[1] }
+  } catch (error) {
+    if (error instanceof AuthenticationError) throw error
+    throw new AuthenticationError('Your sign-in has expired. Sign out and sign in again.')
+  }
+}
+
+async function getPublishedChallenges(token: string): Promise<PublishedChallenge[]> {
+  const response = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents:runQuery`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'challenges' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'published' },
+              op: 'EQUAL',
+              value: { booleanValue: true },
+            },
+          },
+        },
+      }),
+    },
+  )
+
+  if (!response.ok) {
+    throw new Error('Could not verify the published challenge list in Firestore.')
+  }
+
+  const results: Array<{
+    document?: {
+      name?: string
+      fields?: { order?: { integerValue?: string; doubleValue?: number } }
+    }
+  }> = await response.json()
+
+  return results
+    .flatMap(({ document }) => {
+      if (!document?.name) return []
+      const orderValue = document.fields?.order
+      const order = orderValue?.integerValue !== undefined
+        ? Number(orderValue.integerValue)
+        : orderValue?.doubleValue
+      const id = document.name.split('/').at(-1)
+      return id && typeof order === 'number' && Number.isFinite(order) ? [{ id, order }] : []
+    })
+    .sort((first, second) => first.order - second.order)
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405)
+
+  try {
+    const { uid, token } = await getStudentUid(request)
+    const body: unknown = await request.json()
+    if (typeof body !== 'object' || body === null || !('action' in body)) {
+      return respond({ error: 'Invalid challenge request.' }, 400)
+    }
+
+    if (body.action === 'progress') {
+      const { data, error } = await supabase
+        .from('challenge_progress')
+        .select('challenge_id, attempt_count, solved, points_awarded')
+        .eq('student_uid', uid)
+      if (error) throw new Error('Could not load student challenge progress.')
+
+      const progress = (data ?? []).map((row) => ({
+        challengeId: row.challenge_id,
+        attemptCount: row.attempt_count,
+        solved: row.solved,
+        pointsAwarded: row.points_awarded,
+      }))
+      const totalPoints = progress.reduce((total, item) => total + item.pointsAwarded, 0)
+      return respond({ progress, totalPoints })
+    }
+
+    if (body.action === 'submit') {
+      if (
+        !('challengeId' in body)
+        || typeof body.challengeId !== 'string'
+        || body.challengeId.length === 0
+        || body.challengeId.length > 200
+        || !('answer' in body)
+        || typeof body.answer !== 'string'
+        || body.answer.length === 0
+        || body.answer.length > 5000
+      ) {
+        return respond({ error: 'Enter an answer and try again.' }, 400)
+      }
+
+      const challenges = await getPublishedChallenges(token)
+      const challengeIndex = challenges.findIndex((challenge) => challenge.id === body.challengeId)
+      if (challengeIndex < 0) return respond({ error: 'This challenge is not published.' }, 404)
+
+      const { data, error } = await supabase.rpc('submit_challenge_answer', {
+        p_student_uid: uid,
+        p_challenge_id: body.challengeId,
+        p_answer: body.answer,
+        p_previous_challenge_ids: challenges.slice(0, challengeIndex).map((challenge) => challenge.id),
+      })
+      if (error) throw new Error('Could not record this answer. Please try again.')
+      if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+        throw new Error('The answer service returned an invalid result.')
+      }
+      if (data?.error === 'challenge_locked') {
+        return respond({ error: 'Complete the previous challenge before submitting this one.' }, 409)
+      }
+      if (data?.error === 'answer_not_configured') {
+        return respond({ error: 'This challenge is not ready for answer submissions yet.' }, 409)
+      }
+      if (data?.error === 'invalid_submission') {
+        return respond({ error: 'Enter an answer and try again.' }, 400)
+      }
+      if (
+        !('challengeId' in data)
+        || typeof data.challengeId !== 'string'
+        || typeof data.correct !== 'boolean'
+        || typeof data.alreadySolved !== 'boolean'
+        || typeof data.attemptNumber !== 'number'
+        || typeof data.pointsAwarded !== 'number'
+        || typeof data.totalPoints !== 'number'
+      ) {
+        throw new Error('The answer service returned an invalid result.')
+      }
+
+      return respond({
+        challengeId: data.challengeId,
+        correct: data.correct,
+        alreadySolved: data.alreadySolved,
+        attemptNumber: data.attemptNumber,
+        pointsAwarded: data.pointsAwarded,
+        totalPoints: data.totalPoints,
+      })
+    }
+
+    return respond({ error: 'Unknown challenge action.' }, 400)
+  } catch (error) {
+    if (error instanceof AuthenticationError) return respond({ error: error.message }, 401)
+    console.error('Challenge API request failed.')
+    return respond({
+      error: error instanceof Error ? error.message : 'Could not process the challenge request.',
+    }, 500)
+  }
+})
