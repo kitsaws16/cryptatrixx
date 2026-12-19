@@ -9,6 +9,7 @@ import LevelPage from '../features/student/pages/LevelPage'
 import ModeratorDashboardPage from '../features/moderator/pages/ModeratorDashboardPage'
 import ModeratorLeaderboardPage from '../features/moderator/pages/ModeratorLeaderboardPage'
 import ModeratorChallengesPage from '../features/moderator/pages/ModeratorChallengesPage'
+import ModeratorParticipantsPage from '../features/moderator/pages/ModeratorParticipantsPage'
 import LandingPage from '../features/landing/pages/LandingPage'
 import StudentRouteGuard from '../features/auth/components/StudentRouteGuard'
 import GuestRouteGuard from '../features/auth/components/GuestRouteGuard'
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
       element: <ModeratorLayout />,
       children: [
         { path: '/mod/dashboard', element: <ModeratorDashboardPage /> },
+        { path: '/mod/participants', element: <ModeratorParticipantsPage /> },
         { path: '/mod/challenges', element: <ModeratorChallengesPage /> },
         { path: '/mod/leaderboard', element: <ModeratorLeaderboardPage /> },
       ],

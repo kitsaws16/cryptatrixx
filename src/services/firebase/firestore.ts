@@ -1,5 +1,5 @@
 
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore'
 import type { User } from 'firebase/auth'
 import { db } from './config'
 import { isAuthorizedSchoolAccount } from './auth'
@@ -11,6 +11,10 @@ export interface StudentAccountProfile {
   section: string
   role: 'student'
   profileComplete: boolean
+}
+
+export interface ParticipantProfile extends StudentAccountProfile {
+  uid: string
 }
 
 function readStudentProfile(data: Record<string, unknown>): StudentAccountProfile {
@@ -78,4 +82,14 @@ export async function completeStudentProfile(
     section: normalizedSection,
     profileComplete: true,
   })
+}
+
+export async function listParticipants(): Promise<ParticipantProfile[]> {
+  const snapshot = await getDocs(
+    query(collection(db, 'users'), where('profileComplete', '==', true)),
+  )
+  return snapshot.docs.map((participantDoc) => ({
+    uid: participantDoc.id,
+    ...readStudentProfile(participantDoc.data()),
+  }))
 }

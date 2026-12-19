@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { FirebaseError } from 'firebase/app'
 import BrandMark from '../../../components/ui/BrandMark'
 import GoogleIcon from '../../../components/ui/GoogleIcon'
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../useAuth'
 import {
   signInWithModeratorGoogle,
   UnauthorizedModeratorAccountError,

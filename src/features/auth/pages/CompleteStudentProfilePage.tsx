@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BrandMark from '../../../components/ui/BrandMark'
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../useAuth'
 import { completeStudentProfile } from '../../../services/firebase/firestore'
 
 function CompleteStudentProfilePage() {

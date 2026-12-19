@@ -6,6 +6,7 @@ import StatusBadge from '../../../components/ui/StatusBadge'
 import {
   getStudentChallengeProgress,
   listPublishedChallenges,
+  startChallengeTimer,
   submitChallengeAnswer,
   type Challenge,
   type StudentChallengeProgress,
@@ -39,26 +40,32 @@ function LevelPage() {
 
   useEffect(() => {
     let active = true
-    void Promise.all([listPublishedChallenges(), getStudentChallengeProgress()])
-      .then(([loadedChallenges, loadedProgress]) => {
+    void (async () => {
+      try {
+        const [loadedChallenges, loadedProgress] = await Promise.all([
+          listPublishedChallenges(),
+          getStudentChallengeProgress(),
+        ])
+        const activeChallenge = loadedChallenges.find((item) => item.id === levelId)
+          ?? loadedChallenges.find((item) => String(item.order) === levelId)
+        if (activeChallenge) await startChallengeTimer(activeChallenge.id)
         if (active) {
           setChallenges(loadedChallenges)
           setProgress(loadedProgress)
         }
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (active) {
           setLoadError(error instanceof Error ? error.message : 'Could not load this challenge.')
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false)
-      })
+      }
+    })()
 
     return () => {
       active = false
     }
-  }, [])
+  }, [levelId])
 
   if (loading) {
     return (

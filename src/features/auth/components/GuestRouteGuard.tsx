@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { useAuth } from '../AuthContext'
+import { useAuth } from '../useAuth'
 
 function GuestRouteGuard() {
   const { user, role, profile, loading, error, refreshProfile } = useAuth()

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { auth } from '../../services/firebase/config'
 import { hasModeratorAccess, isAuthorizedSchoolAccount, signOut } from '../../services/firebase/auth'
@@ -6,17 +6,7 @@ import {
   getOrCreateStudentProfile,
   type StudentAccountProfile,
 } from '../../services/firebase/firestore'
-
-interface AuthContextValue {
-  user: User | null
-  role: 'student' | 'moderator' | null
-  profile: StudentAccountProfile | null
-  loading: boolean
-  error: string | null
-  refreshProfile: () => Promise<boolean>
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
+import { AuthContext } from './authState'
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unable to load your account. Please try again.'
@@ -157,10 +147,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used inside AuthProvider.')
-  return context
 }

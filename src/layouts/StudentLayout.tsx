@@ -2,7 +2,7 @@ import { ChevronDown, LayoutDashboard, LogOut, Puzzle, Trophy } from 'lucide-rea
 import { useRef, useState } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/ui/BrandMark'
-import { useAuth } from '../features/auth/AuthContext'
+import { useAuth } from '../features/auth/useAuth'
 import { signOut } from '../services/firebase/auth'
 
 function StudentLayout() {

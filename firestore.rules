@@ -19,8 +19,9 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow get: if isVerifiedSchoolAccount() && request.auth.uid == userId;
-      allow list: if false;
+      allow get: if isModerator()
+        || (isVerifiedSchoolAccount() && request.auth.uid == userId);
+      allow list: if isModerator();
 
       allow create: if isVerifiedSchoolAccount()
         && request.auth.uid == userId

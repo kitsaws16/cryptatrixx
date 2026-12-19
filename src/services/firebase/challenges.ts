@@ -47,6 +47,17 @@ export interface StudentChallengeProgress {
   totalPoints: number
 }
 
+export interface ModeratorChallengeProgress {
+  studentUid: string
+  challengeId: string
+  attemptCount: number
+  solved: boolean
+  pointsAwarded: number
+  solvedAt: string | null
+  startedAt: string | null
+  hintsTaken: number
+}
+
 export interface ChallengeSubmissionResult {
   challengeId: string
   correct: boolean
@@ -59,6 +70,19 @@ export interface ChallengeSubmissionResult {
 interface ChallengeProgressResponse {
   progress: ChallengeProgress[]
   totalPoints: number
+}
+
+interface ModeratorProgressResponse {
+  progress: Array<{
+    student_uid: string
+    challenge_id: string
+    attempt_count: number
+    solved: boolean
+    points_awarded: number
+    solved_at: string | null
+    started_at: string | null
+    hints_taken: number
+  }>
 }
 
 function readChallenge(challengeId: string, data: DocumentData): Challenge {
@@ -242,6 +266,55 @@ export async function submitChallengeAnswer(
     throw new Error('The challenge service returned an invalid answer result.')
   }
   return data
+}
+
+export async function startChallengeTimer(challengeId: string): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .functions
+    .invoke('challenge-api', { body: { action: 'start', challengeId } })
+  if (error) {
+    throw new Error(await getChallengeApiErrorMessage(error))
+  }
+}
+
+export async function listModeratorChallengeProgress(): Promise<ModeratorChallengeProgress[]> {
+  const { data, error } = await getSupabaseClient()
+    .functions
+    .invoke<ModeratorProgressResponse>('challenge-api', { body: { action: 'participants' } })
+  if (error) {
+    throw new Error(await getChallengeApiErrorMessage(error))
+  }
+  if (!data || !Array.isArray(data.progress)) {
+    throw new Error('The challenge service returned invalid participant progress.')
+  }
+  return data.progress.map((row) => ({
+    studentUid: row.student_uid,
+    challengeId: row.challenge_id,
+    attemptCount: row.attempt_count,
+    solved: row.solved,
+    pointsAwarded: row.points_awarded,
+    solvedAt: row.solved_at,
+    startedAt: row.started_at,
+    hintsTaken: row.hints_taken ?? 0,
+  }))
+}
+
+export async function updateParticipantHints(
+  studentUid: string,
+  challengeId: string,
+  hintsTaken: number,
+): Promise<void> {
+  if (!Number.isInteger(hintsTaken) || hintsTaken < 0) {
+    throw new Error('Hint count must be a non-negative whole number.')
+  }
+  const { error } = await getSupabaseClient()
+    .functions
+    .invoke('challenge-api', {
+      body: { action: 'set_hint', studentUid, challengeId, hintsTaken },
+    })
+  if (error) {
+    throw new Error(await getChallengeApiErrorMessage(error))
+  }
 }
 
 function safeFileName(fileName: string): string {

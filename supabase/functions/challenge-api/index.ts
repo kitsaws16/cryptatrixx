@@ -36,19 +36,30 @@ function respond(body: Record<string, unknown>, status = 200): Response {
   })
 }
 
-async function getStudentUid(request: Request): Promise<{ uid: string; token: string }> {
+async function verifyFirebaseRequest(request: Request): Promise<{ uid: string; token: string; payload: Record<string, unknown> }> {
   const authorization = request.headers.get('Authorization')
   const match = authorization?.match(/^Bearer\s+(.+)$/i)
-  if (!match) throw new AuthenticationError('Sign in with an approved school Google account.')
+  if (!match) throw new AuthenticationError('Sign in with an approved Google account.')
 
   try {
     const { payload } = await jwtVerify(match[1], firebaseKeys, {
       issuer: `https://securetoken.google.com/${firebaseProjectId}`,
       audience: firebaseProjectId,
     })
+    if (typeof payload.sub !== 'string') throw new AuthenticationError('Your sign-in session is invalid.')
+    return { uid: payload.sub, token: match[1], payload: payload as Record<string, unknown> }
+  } catch (error) {
+    if (error instanceof AuthenticationError) throw error
+    throw new AuthenticationError('Your sign-in has expired. Sign out and sign in again.')
+  }
+}
+
+async function getStudentUid(request: Request): Promise<{ uid: string; token: string }> {
+  const { uid, token, payload } = await verifyFirebaseRequest(request)
+  try {
     const firebaseClaims = payload.firebase as { sign_in_provider?: unknown } | undefined
     if (
-      typeof payload.sub !== 'string'
+      typeof uid !== 'string'
       || payload.email_verified !== true
       || typeof payload.email !== 'string'
       || !/^[^@]+@tagoreint\.com$/i.test(payload.email)
@@ -57,11 +68,17 @@ async function getStudentUid(request: Request): Promise<{ uid: string; token: st
       throw new AuthenticationError('Sign in with a verified @tagoreint.com Google account.')
     }
 
-    return { uid: payload.sub, token: match[1] }
+    return { uid, token }
   } catch (error) {
     if (error instanceof AuthenticationError) throw error
     throw new AuthenticationError('Your sign-in has expired. Sign out and sign in again.')
   }
+}
+
+async function getModeratorUid(request: Request): Promise<string> {
+  const { uid, payload } = await verifyFirebaseRequest(request)
+  if (payload.moderator !== true) throw new AuthenticationError('Moderator access is required.')
+  return uid
 }
 
 async function getPublishedChallenges(token: string): Promise<PublishedChallenge[]> {
@@ -117,10 +134,83 @@ Deno.serve(async (request: Request) => {
   if (request.method !== 'POST') return respond({ error: 'Method not allowed.' }, 405)
 
   try {
-    const { uid, token } = await getStudentUid(request)
     const body: unknown = await request.json()
     if (typeof body !== 'object' || body === null || !('action' in body)) {
       return respond({ error: 'Invalid challenge request.' }, 400)
+    }
+
+    if (body.action === 'participants') {
+      await getModeratorUid(request)
+      const { data, error } = await supabase
+        .from('challenge_progress')
+        .select('student_uid, challenge_id, attempt_count, solved, points_awarded, solved_at, started_at, hints_taken')
+      if (error) throw new Error('Could not load participant progress.')
+      return respond({ progress: data ?? [] })
+    }
+
+    if (body.action === 'set_hint') {
+      await getModeratorUid(request)
+      if (
+        !('studentUid' in body)
+        || typeof body.studentUid !== 'string'
+        || !('challengeId' in body)
+        || typeof body.challengeId !== 'string'
+        || !('hintsTaken' in body)
+        || typeof body.hintsTaken !== 'number'
+        || !Number.isInteger(body.hintsTaken)
+        || body.hintsTaken < 0
+      ) {
+        return respond({ error: 'Invalid hint update.' }, 400)
+      }
+      const { error } = await supabase
+        .from('challenge_progress')
+        .upsert({
+          student_uid: body.studentUid,
+          challenge_id: body.challengeId,
+          hints_taken: body.hintsTaken,
+        }, { onConflict: 'student_uid,challenge_id' })
+      if (error) throw new Error('Could not update hint count.')
+      return respond({ updated: true })
+    }
+
+    const { uid, token } = await getStudentUid(request)
+
+    if (body.action === 'start') {
+      if (!('challengeId' in body) || typeof body.challengeId !== 'string') {
+        return respond({ error: 'Invalid challenge.' }, 400)
+      }
+      const challenges = await getPublishedChallenges(token)
+      const challengeIndex = challenges.findIndex((challenge) => challenge.id === body.challengeId)
+      if (challengeIndex < 0) return respond({ error: 'This challenge is not published.' }, 404)
+      for (const previousChallenge of challenges.slice(0, challengeIndex)) {
+        const { data: previousProgress } = await supabase
+          .from('challenge_progress')
+          .select('solved')
+          .eq('student_uid', uid)
+          .eq('challenge_id', previousChallenge.id)
+          .maybeSingle()
+        if (!previousProgress?.solved) return respond({ error: 'This challenge is locked.' }, 409)
+      }
+      const { data: existing } = await supabase
+        .from('challenge_progress')
+        .select('started_at')
+        .eq('student_uid', uid)
+        .eq('challenge_id', body.challengeId)
+        .maybeSingle()
+      if (!existing) {
+        const { error } = await supabase
+          .from('challenge_progress')
+          .insert({ student_uid: uid, challenge_id: body.challengeId, started_at: new Date().toISOString() })
+        if (error) throw new Error('Could not start challenge timer.')
+      } else if (!existing.started_at) {
+        const { error } = await supabase
+          .from('challenge_progress')
+          .update({ started_at: new Date().toISOString() })
+          .eq('student_uid', uid)
+          .eq('challenge_id', body.challengeId)
+        if (error) throw new Error('Could not start challenge timer.')
+      }
+      return respond({ started: true })
     }
 
     if (body.action === 'progress') {

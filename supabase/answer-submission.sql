@@ -14,6 +14,14 @@ create table if not exists public.challenge_progress (
   primary key (student_uid, challenge_id)
 );
 
+alter table public.challenge_progress
+  add column if not exists started_at timestamptz,
+  add column if not exists hints_taken integer not null default 0;
+
+alter table public.challenge_progress
+  drop constraint if exists challenge_progress_hints_taken_check,
+  add constraint challenge_progress_hints_taken_check check (hints_taken >= 0);
+
 create table if not exists public.challenge_attempts (
   id bigint generated always as identity primary key,
   student_uid text not null,

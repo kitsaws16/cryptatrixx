@@ -10,7 +10,7 @@ import {
   type Challenge,
   type StudentChallengeProgress,
 } from '../../../services/firebase/challenges'
-import { useAuth } from '../../auth/AuthContext'
+import { useAuth } from '../../auth/useAuth'
 
 function DashboardPage() {
   const { profile } = useAuth()

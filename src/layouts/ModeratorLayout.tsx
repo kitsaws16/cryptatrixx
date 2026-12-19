@@ -1,8 +1,8 @@
-import { ChevronDown, LayoutDashboard, LogOut, Puzzle, Trophy } from 'lucide-react'
+import { ChevronDown, LayoutDashboard, LogOut, Puzzle, Trophy, Users } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/ui/BrandMark'
-import { useAuth } from '../features/auth/AuthContext'
+import { useAuth } from '../features/auth/useAuth'
 import { signOut } from '../services/firebase/auth'
 
 function ModeratorLayout() {
@@ -29,6 +29,9 @@ function ModeratorLayout() {
         <nav className="primary-nav" aria-label="Moderator navigation">
           <NavLink to="/mod/dashboard" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
             <LayoutDashboard size={17} /> <span>Overview</span>
+          </NavLink>
+          <NavLink to="/mod/participants" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
+            <Users size={17} /> <span>Participants</span>
           </NavLink>
           <NavLink to="/mod/challenges" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
             <Puzzle size={17} /> <span>Challenges</span>
