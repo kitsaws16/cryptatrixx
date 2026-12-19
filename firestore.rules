@@ -68,6 +68,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /competitionSettings/{settingsId} {
+      allow get: if isModerator()
+        || (isVerifiedSchoolAccount() && settingsId == 'current');
+      allow list: if false;
+      allow create, update: if isModerator();
+      allow delete: if false;
+    }
+
     match /challenges/{challengeId} {
       allow get, list: if isModerator()
         || (isVerifiedSchoolAccount() && resource.data.published == true);

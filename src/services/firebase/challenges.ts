@@ -7,6 +7,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
+  Timestamp,
   where,
   writeBatch,
   type DocumentData,
@@ -15,6 +17,43 @@ import { auth, db } from './config'
 import { getSupabaseClient, getSupabaseSettings } from '../supabase/client'
 
 const CHALLENGE_ASSETS_BUCKET = 'challenge-assets'
+
+export interface CompetitionSettings {
+  started: boolean
+  unlockAt: string | null
+}
+
+export async function getCompetitionSettings(): Promise<CompetitionSettings> {
+  const snapshot = await getDoc(doc(db, 'competitionSettings', 'current'))
+  if (!snapshot.exists()) return { started: false, unlockAt: null }
+  const data = snapshot.data()
+  const unlockAt = data.unlockAt
+  return {
+    started: data.started === true,
+    unlockAt: unlockAt instanceof Timestamp ? unlockAt.toDate().toISOString() : null,
+  }
+}
+
+export async function saveCompetitionUnlock(unlockAt: string): Promise<CompetitionSettings> {
+  const date = new Date(unlockAt)
+  if (!Number.isFinite(date.getTime())) throw new Error('Choose a valid unlock date and time.')
+  await setDoc(doc(db, 'competitionSettings', 'current'), {
+    unlockAt: Timestamp.fromDate(date),
+    started: false,
+    updatedAt: serverTimestamp(),
+  }, { merge: true })
+  return { started: false, unlockAt: date.toISOString() }
+}
+
+export async function startCompetition(): Promise<CompetitionSettings> {
+  const settings = await getCompetitionSettings()
+  if (!settings.unlockAt) throw new Error('Set the first-challenge unlock date and time first.')
+  await setDoc(doc(db, 'competitionSettings', 'current'), {
+    started: true,
+    startedAt: serverTimestamp(),
+  }, { merge: true })
+  return { ...settings, started: true }
+}
 
 export interface ChallengeAsset {
   id: string

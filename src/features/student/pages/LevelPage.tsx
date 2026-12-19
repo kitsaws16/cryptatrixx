@@ -4,11 +4,13 @@ import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
 import {
+  getCompetitionSettings,
   getStudentChallengeProgress,
   listPublishedChallenges,
   startChallengeTimer,
   submitChallengeAnswer,
   type Challenge,
+  type CompetitionSettings,
   type StudentChallengeProgress,
 } from '../../../services/firebase/challenges'
 
@@ -37,21 +39,37 @@ function LevelPage() {
   const [submitting, setSubmitting] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [competitionSettings, setCompetitionSettings] = useState<CompetitionSettings | null>(null)
+  const [now, setNow] = useState(0)
+
+  useEffect(() => {
+    const initialTimer = window.setTimeout(() => setNow(Date.now()), 0)
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => {
+      window.clearTimeout(initialTimer)
+      window.clearInterval(timer)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
     void (async () => {
       try {
-        const [loadedChallenges, loadedProgress] = await Promise.all([
+        const [loadedChallenges, loadedProgress, loadedSettings] = await Promise.all([
           listPublishedChallenges(),
           getStudentChallengeProgress(),
+          getCompetitionSettings(),
         ])
         const activeChallenge = loadedChallenges.find((item) => item.id === levelId)
           ?? loadedChallenges.find((item) => String(item.order) === levelId)
-        if (activeChallenge) await startChallengeTimer(activeChallenge.id)
+        const firstChallengeLocked = activeChallenge?.order === 1
+          && (!loadedSettings.started
+            || (loadedSettings.unlockAt !== null && Date.parse(loadedSettings.unlockAt) > Date.now()))
+        if (activeChallenge && !firstChallengeLocked) await startChallengeTimer(activeChallenge.id)
         if (active) {
           setChallenges(loadedChallenges)
           setProgress(loadedProgress)
+          setCompetitionSettings(loadedSettings)
         }
       } catch (error) {
         if (active) {
@@ -115,6 +133,15 @@ function LevelPage() {
   const locked = challenges
     .slice(0, challengeIndex)
     .some((previous) => !progress.byChallengeId[previous.id]?.solved)
+  const firstChallengeLockedByCompetition = activeChallenge.order === 1
+    && (!competitionSettings?.started
+      || (competitionSettings.unlockAt !== null && Date.parse(competitionSettings.unlockAt) > now))
+  const unlockRemaining = competitionSettings?.unlockAt
+    ? Math.max(0, Date.parse(competitionSettings.unlockAt) - now)
+    : 0
+  const countdownHours = Math.floor(unlockRemaining / 3_600_000)
+  const countdownMinutes = Math.floor((unlockRemaining % 3_600_000) / 60_000)
+  const countdownSeconds = Math.floor((unlockRemaining % 60_000) / 1000)
   const challengeTitle = challenge.title || `Challenge ${challenge.order}`
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -169,7 +196,19 @@ function LevelPage() {
         description="Read the moderator’s instructions and review any attached files."
         action={<StatusBadge tone={challengeProgress?.solved ? 'success' : locked ? 'neutral' : 'accent'}>{challengeProgress?.solved ? 'Solved' : locked ? 'Locked' : 'Available'}</StatusBadge>}
       />
-      {locked ? (
+      {firstChallengeLockedByCompetition ? (
+        <section className="locked-state">
+          <span className="locked-state-icon"><LockKeyhole size={21} /></span>
+          <div>
+            <h2>{competitionSettings?.started ? 'First challenge unlock countdown' : 'Competition has not started'}</h2>
+            <p>
+              {competitionSettings?.started
+                ? `Unlocks in ${String(countdownHours).padStart(2, '0')}:${String(countdownMinutes).padStart(2, '0')}:${String(countdownSeconds).padStart(2, '0')}`
+                : 'The moderator has not started the competition yet.'}
+            </p>
+          </div>
+        </section>
+      ) : locked ? (
         <section className="locked-state">
           <span className="locked-state-icon"><LockKeyhole size={21} /></span>
           <div>

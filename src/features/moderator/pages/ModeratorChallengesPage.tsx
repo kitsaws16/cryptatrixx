@@ -16,8 +16,11 @@ import PageHeading from '../../../components/ui/PageHeading'
 import {
   deleteChallenge as deleteChallengeFromDatabase,
   getChallengeAnswer,
+  getCompetitionSettings,
   listChallenges,
   saveChallenge as saveChallengeToDatabase,
+  saveCompetitionUnlock,
+  startCompetition,
   type Challenge,
   type ChallengeAsset,
 } from '../../../services/firebase/challenges'
@@ -52,6 +55,14 @@ function formatFileSize(size: number): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function toDatetimeLocal(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (!Number.isFinite(date.getTime())) return ''
+  const offset = date.getTimezoneOffset() * 60_000
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
+}
+
 function ModeratorChallengesPage() {
   const [challenges, setChallenges] = useState<Challenge[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -63,6 +74,11 @@ function ModeratorChallengesPage() {
   const [saveStage, setSaveStage] = useState<ChallengeSaveStage>('idle')
   const [uploadProgress, setUploadProgress] = useState(0)
   const [longWait, setLongWait] = useState(false)
+  const [unlockAt, setUnlockAt] = useState('')
+  const [competitionStarted, setCompetitionStarted] = useState(false)
+  const [competitionBusy, setCompetitionBusy] = useState(false)
+  const [competitionError, setCompetitionError] = useState<string | null>(null)
+  const [competitionStatus, setCompetitionStatus] = useState<string | null>(null)
   const activeEditingId = useRef<string | null>(null)
 
   useEffect(() => {
@@ -73,6 +89,15 @@ function ModeratorChallengesPage() {
 
   useEffect(() => {
     let active = true
+    void getCompetitionSettings()
+      .then((settings) => {
+        if (!active) return
+        setUnlockAt(toDatetimeLocal(settings.unlockAt))
+        setCompetitionStarted(settings.started)
+      })
+      .catch((error: unknown) => {
+        if (active) setCompetitionError(error instanceof Error ? error.message : 'Could not load competition settings.')
+      })
     void listChallenges()
       .then((loadedChallenges) => {
         if (active) setChallenges(loadedChallenges)
@@ -90,6 +115,36 @@ function ModeratorChallengesPage() {
       active = false
     }
   }, [])
+
+  async function saveUnlockTime() {
+    setCompetitionBusy(true)
+    setCompetitionError(null)
+    setCompetitionStatus(null)
+    try {
+      const settings = await saveCompetitionUnlock(unlockAt)
+      setUnlockAt(toDatetimeLocal(settings.unlockAt))
+      setCompetitionStatus('First-challenge unlock time saved.')
+    } catch (error) {
+      setCompetitionError(error instanceof Error ? error.message : 'Could not save unlock time.')
+    } finally {
+      setCompetitionBusy(false)
+    }
+  }
+
+  async function handleStartCompetition() {
+    setCompetitionBusy(true)
+    setCompetitionError(null)
+    setCompetitionStatus(null)
+    try {
+      const settings = await startCompetition()
+      setCompetitionStarted(settings.started)
+      setCompetitionStatus('Competition start confirmed.')
+    } catch (error) {
+      setCompetitionError(error instanceof Error ? error.message : 'Could not start competition.')
+    } finally {
+      setCompetitionBusy(false)
+    }
+  }
 
   const editingChallenge = challenges.find((challenge) => challenge.id === editingId)
   const displayTitle = form.title.trim()
@@ -261,6 +316,42 @@ function ModeratorChallengesPage() {
       />
 
       {pageError && <p className="auth-error" role="alert">{pageError}</p>}
+      <section className="section-block competition-unlock-panel">
+        <div>
+          <p className="eyebrow">Competition start</p>
+          <h2>First challenge unlock time</h2>
+          <p>Set the absolute unlock date and time. Starting the competition enables the countdown or unlocks the challenge immediately when its time has passed.</p>
+        </div>
+        <div className="competition-unlock-controls">
+          <label>
+            <span>Unlock date and time</span>
+            <input
+              type="datetime-local"
+              value={unlockAt}
+              onChange={(event) => setUnlockAt(event.target.value)}
+              disabled={competitionBusy}
+            />
+          </label>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => void saveUnlockTime()}
+            disabled={competitionBusy || !unlockAt}
+          >
+            Save unlock time
+          </button>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() => void handleStartCompetition()}
+            disabled={competitionBusy || !unlockAt || competitionStarted}
+          >
+            {competitionStarted ? 'Competition started' : 'Start Competition'}
+          </button>
+        </div>
+        {competitionError && <p className="auth-error" role="alert">{competitionError}</p>}
+        {competitionStatus && <p className="form-note" role="status">{competitionStatus}</p>}
+      </section>
       <section className="challenge-editor-layout">
         <aside className="section-block challenge-list-panel" aria-label="Challenge list">
           <div className="section-heading-row">
