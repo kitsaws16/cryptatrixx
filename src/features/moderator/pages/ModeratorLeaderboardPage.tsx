@@ -2,31 +2,36 @@ import { Medal, Trophy, Users } from 'lucide-react'
 import MetricCard from '../../../components/ui/MetricCard'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
-import { competition, leaderboard } from '../../../data/mockData'
+
+const placeholderEntries = [
+  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
+  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
+  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
+  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
+  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
+]
 
 function ModeratorLeaderboardPage() {
-  const leaders = [...leaderboard].sort((a, b) => b.points - a.points)
-
   return (
     <div className="content-stack">
       <PageHeading
         eyebrow="Competition standings"
         title="Participant leaderboard"
         description="Monitor live rankings and participant progress across all classes."
-        action={<StatusBadge tone="success">Updated just now</StatusBadge>}
+        action={<StatusBadge tone="neutral">Standings pending</StatusBadge>}
       />
       <section className="leaderboard-summary">
         <div className="leaderboard-callout">
           <span className="leaderboard-callout-icon"><Trophy size={20} /></span>
           <div>
             <p className="eyebrow">Leading participant</p>
-            <strong>{leaders[0]?.name}</strong>
-            <span>{leaders[0]?.points.toLocaleString()} points · {leaders[0]?.levelsSolved} levels solved</span>
+            <strong>Participant Name</strong>
+            <span>— points · — levels solved</span>
           </div>
         </div>
         <MetricCard
           label="Participants"
-          value={String(competition.participants)}
+          value="—"
           detail="Across all classes"
           icon={<Users size={18} />}
           tone="gold"
@@ -52,8 +57,8 @@ function ModeratorLeaderboardPage() {
               </tr>
             </thead>
             <tbody>
-              {leaders.map((entry, index) => (
-                <tr key={entry.name}>
+              {placeholderEntries.map((entry, index) => (
+                <tr key={index}>
                   <td>
                     <span className={`rank-number ${index < 3 ? 'rank-highlight' : ''}`}>
                       {index < 3 && <Medal size={15} />}
@@ -62,14 +67,14 @@ function ModeratorLeaderboardPage() {
                   </td>
                   <td><strong>{entry.name}</strong></td>
                   <td>{entry.className}{entry.section}</td>
-                  <td>{entry.levelsSolved} / {competition.levels}</td>
-                  <td className="points-cell">{entry.points.toLocaleString()}</td>
+                  <td>— / —</td>
+                  <td className="points-cell">—</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="table-footnote">Standings use mock data in this preview.</p>
+        <p className="table-footnote">Live standings will appear when competition results are available.</p>
       </section>
     </div>
   )
