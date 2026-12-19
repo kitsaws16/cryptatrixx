@@ -30,7 +30,7 @@ export function getSupabaseClient(): SupabaseClient {
   if (!client) {
     const { url, publishableKey } = getSettings()
     client = createClient(url, publishableKey, {
-      accessToken: async () => auth.currentUser?.getIdToken() ?? null,
+      accessToken: async () => auth.currentUser?.getIdToken(true) ?? null,
     })
   }
   return client
