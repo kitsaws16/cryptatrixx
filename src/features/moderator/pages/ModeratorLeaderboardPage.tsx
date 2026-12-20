@@ -45,6 +45,18 @@ function ModeratorLeaderboardPage() {
           </div>
           <span className="muted-copy">Crypt@trix 2026</span>
         </div>
+        <div className="leaderboard-podium" aria-label="Top three participants">
+          {placeholderEntries.slice(0, 3).map((entry, index) => (
+            <article className={`leaderboard-podium-card podium-${index + 1}`} key={index}>
+              <span className="podium-rank">{index + 1}</span>
+              <Medal size={20} />
+              <strong>{entry.name}</strong>
+              <span>{entry.className}{entry.section}</span>
+              <div><b>—</b><small>points</small></div>
+            </article>
+          ))}
+        </div>
+        <p className="eyebrow">Remaining participants</p>
         <div className="table-scroll">
           <table className="data-table leaderboard-table">
             <thead>
@@ -57,13 +69,10 @@ function ModeratorLeaderboardPage() {
               </tr>
             </thead>
             <tbody>
-              {placeholderEntries.map((entry, index) => (
+              {placeholderEntries.slice(3).map((entry, index) => (
                 <tr key={index}>
                   <td>
-                    <span className={`rank-number ${index < 3 ? 'rank-highlight' : ''}`}>
-                      {index < 3 && <Medal size={15} />}
-                      {index + 1}
-                    </span>
+                    <span className="rank-number">{index + 4}</span>
                   </td>
                   <td><strong>{entry.name}</strong></td>
                   <td>{entry.className}{entry.section}</td>

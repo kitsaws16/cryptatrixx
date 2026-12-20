@@ -21,8 +21,20 @@ function LeaderboardPage() {
       </section>
       <section className="section-block leaderboard-table-wrap">
         <div className="section-heading-row"><div><p className="eyebrow">All participants</p><h2>Competition standings</h2></div><span className="muted-copy">Crypt@trix 2026</span></div>
+        <div className="leaderboard-podium" aria-label="Top three participants">
+          {placeholderEntries.slice(0, 3).map((entry, index) => (
+            <article className={`leaderboard-podium-card podium-${index + 1}`} key={entry.rank}>
+              <span className="podium-rank">{index + 1}</span>
+              <Medal size={20} />
+              <strong>{entry.name}</strong>
+              <span>{entry.className}{entry.section}</span>
+              <div><b>—</b><small>points</small></div>
+            </article>
+          ))}
+        </div>
+        <p className="eyebrow">Remaining participants</p>
         <div className="table-scroll"><table className="data-table leaderboard-table"><thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">Class</th><th scope="col">Levels solved</th><th scope="col">Points</th></tr></thead><tbody>
-          {placeholderEntries.map((entry) => <tr key={entry.rank}><td><span className={`rank-number ${entry.rank <= 3 ? 'rank-highlight' : ''}`}>{entry.rank <= 3 && <Medal size={15} />}{entry.rank}</span></td><td><strong>{entry.name}</strong></td><td>{entry.className}{entry.section}</td><td>— / —</td><td className="points-cell">—</td></tr>)}
+          {placeholderEntries.slice(3).map((entry) => <tr key={entry.rank}><td><span className="rank-number">{entry.rank}</span></td><td><strong>{entry.name}</strong></td><td>{entry.className}{entry.section}</td><td>— / —</td><td className="points-cell">—</td></tr>)}
         </tbody></table></div>
         <p className="table-footnote">Live standings will appear when competition results are available.</p>
       </section>
