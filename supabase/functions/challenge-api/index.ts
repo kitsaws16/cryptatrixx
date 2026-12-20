@@ -227,24 +227,36 @@ Deno.serve(async (request: Request) => {
           .maybeSingle()
         if (!previousProgress?.solved) return respond({ error: 'This challenge is locked.' }, 409)
       }
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from('challenge_progress')
         .select('started_at')
         .eq('student_uid', uid)
         .eq('challenge_id', body.challengeId)
         .maybeSingle()
-      if (!existing) {
-        const { error } = await supabase
+      if (existingError) {
+        console.error('Challenge timer lookup failed.', existingError)
+        throw new Error('Could not start challenge timer.')
+      }
+      if (!existing?.started_at) {
+        const { error: timerError } = await supabase
           .from('challenge_progress')
-          .insert({ student_uid: uid, challenge_id: body.challengeId, started_at: new Date().toISOString() })
-        if (error) throw new Error('Could not start challenge timer.')
-      } else if (!existing.started_at) {
-        const { error } = await supabase
-          .from('challenge_progress')
-          .update({ started_at: new Date().toISOString() })
-          .eq('student_uid', uid)
-          .eq('challenge_id', body.challengeId)
-        if (error) throw new Error('Could not start challenge timer.')
+          .upsert({
+            student_uid: uid,
+            challenge_id: body.challengeId,
+            started_at: new Date().toISOString(),
+          }, {
+            onConflict: 'student_uid,challenge_id',
+            ignoreDuplicates: false,
+          })
+        if (timerError) {
+          console.error('Challenge timer upsert failed.', {
+            code: timerError.code,
+            message: timerError.message,
+            details: timerError.details,
+            hint: timerError.hint,
+          })
+          throw new Error('Could not start challenge timer.')
+        }
       }
       return respond({ started: true })
     }
