@@ -18,6 +18,8 @@ function LandingPage() {
     const centerY = rect.top + rect.height / 2
     const destinationWidth = Math.max(centerX, window.innerWidth - centerX) * 2
     const destinationHeight = Math.max(centerY, window.innerHeight - centerY) * 2
+    const transitionDx = window.innerWidth / 2 - centerX
+    const transitionDy = window.innerHeight / 2 - centerY
     setTransitionStyle({
       '--transition-left': `${rect.left}px`,
       '--transition-top': `${rect.top}px`,
@@ -25,9 +27,13 @@ function LandingPage() {
       '--transition-height': `${rect.height}px`,
       '--transition-scale-x': String(destinationWidth / rect.width),
       '--transition-scale-y': String(destinationHeight / rect.height),
+      '--transition-dx': `${transitionDx}px`,
+      '--transition-dy': `${transitionDy}px`,
+      '--transition-dx-small': `${transitionDx * .12}px`,
+      '--transition-dy-small': `${transitionDy * .12}px`,
     } as CSSProperties)
     setTransitioning(true)
-    window.setTimeout(() => navigate('/login'), 900)
+    window.setTimeout(() => navigate('/login'), 1500)
   }
 
   return (

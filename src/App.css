@@ -590,6 +590,16 @@
   cursor: pointer;
 }
 
+.landing-page.is-transitioning .landing-enter {
+  color: transparent;
+  font-size: 0;
+  transition: color 120ms ease, font-size 120ms ease;
+}
+
+.landing-page.is-transitioning .landing-enter svg {
+  opacity: 0;
+}
+
 .landing-page.is-transitioning .landing-nav,
 .landing-page.is-transitioning .landing-content,
 .landing-page.is-transitioning .landing-footer,
@@ -606,29 +616,38 @@
   left: var(--transition-left);
   width: var(--transition-width);
   height: var(--transition-height);
-  border-radius: 5px;
   pointer-events: none;
   transform-origin: center;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
   background: var(--color-blood-red);
-  animation: landing-transition-expand 900ms cubic-bezier(.76, 0, .24, 1) forwards;
+  animation: landing-transition-expand 1500ms cubic-bezier(.16, .78, .2, 1) forwards;
 }
 
 @keyframes landing-transition-expand {
   0% {
-    border-radius: 5px;
-    transform: scale(1);
+    clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+    transform: translate(0, 0) scale(1);
     background: var(--color-blood-red);
   }
-  35% {
-    border-radius: 8px;
+  12% {
+    transform: translate(var(--transition-dx-small), var(--transition-dy-small)) scale(.94);
+  }
+  38% {
+    clip-path: polygon(4% 0, 96% 0, 96% 100%, 4% 100%);
+    transform: translate(var(--transition-dx), var(--transition-dy)) scale(.78);
     background: #781e2b;
   }
-  70% {
-    border-radius: 24px;
+  58% {
+    clip-path: polygon(2% 0, 98% 0, 98% 100%, 2% 100%);
+    transform: translate(var(--transition-dx), var(--transition-dy)) scale(1);
+  }
+  82% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: translate(var(--transition-dx), var(--transition-dy)) scale(var(--transition-scale-x), var(--transition-scale-y));
   }
   100% {
-    border-radius: 0;
-    transform: scale(var(--transition-scale-x), var(--transition-scale-y));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: translate(var(--transition-dx), var(--transition-dy)) scale(var(--transition-scale-x), var(--transition-scale-y));
     background:
       radial-gradient(ellipse at 12% 83%, rgb(120 30 43 / 28%), transparent 38%),
       var(--color-obsidian);
