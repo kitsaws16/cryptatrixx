@@ -333,7 +333,7 @@ Deno.serve(async (request: Request) => {
     return respond({ error: 'Unknown challenge action.' }, 400)
   } catch (error) {
     if (error instanceof AuthenticationError) return respond({ error: error.message }, 401)
-    console.error('Challenge API request failed.')
+    console.error('Challenge API request failed.', error instanceof Error ? error.stack ?? error.message : error)
     return respond({
       error: error instanceof Error ? error.message : 'Could not process the challenge request.',
     }, 500)
