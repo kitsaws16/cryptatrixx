@@ -139,7 +139,7 @@ function ModeratorChallengesPage() {
     setCompetitionError(null)
     setCompetitionStatus(null)
     try {
-      const settings = await startCompetition()
+      const settings = await startCompetition(unlockAt, endsAt)
       setCompetitionStarted(settings.started)
       setCompetitionStatus('Competition start confirmed.')
     } catch (error) {

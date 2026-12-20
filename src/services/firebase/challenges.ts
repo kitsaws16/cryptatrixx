@@ -55,8 +55,11 @@ export async function saveCompetitionTimes(unlockAt: string, endsAt: string): Pr
   return { started: false, unlockAt: unlockDate.toISOString(), endsAt: endDate.toISOString() }
 }
 
-export async function startCompetition(): Promise<CompetitionSettings> {
-  const settings = await getCompetitionSettings()
+export async function startCompetition(unlockAt?: string, endsAt?: string): Promise<CompetitionSettings> {
+  let settings = await getCompetitionSettings()
+  if (unlockAt && endsAt && (!settings.unlockAt || !settings.endsAt)) {
+    settings = await saveCompetitionTimes(unlockAt, endsAt)
+  }
   if (!settings.unlockAt) throw new Error('Set the first-challenge unlock date and time first.')
   if (!settings.endsAt) throw new Error('Set the competition end date and time first.')
   await setDoc(doc(db, 'competitionSettings', 'current'), {
