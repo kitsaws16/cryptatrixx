@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type MouseEvent } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { FirebaseError } from 'firebase/app'
@@ -31,6 +31,7 @@ function LoginPage() {
   const location = useLocation()
   const [pending, setPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const landingReveal = (location.state as { landingReveal?: boolean } | null)?.landingReveal === true
 
   async function handleGoogleSignIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -51,8 +52,13 @@ function LoginPage() {
     }
   }
 
+  function openModeratorLogin(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault()
+    navigate('/mod/login', { state: { authReveal: 'student' } })
+  }
+
   return (
-    <main className="auth-page">
+    <main className={`auth-page${landingReveal || (location.state as { authReveal?: string } | null)?.authReveal ? ' route-handoff' : ''}`}>
       <div className="auth-topbar"><BrandMark /></div>
       <section className="auth-layout">
         <div className="auth-intro">
@@ -75,7 +81,8 @@ function LoginPage() {
           <p className="auth-footnote">Only verified @tagoreint.com accounts can access student pages.</p>
         </section>
       </section>
-      <footer className="auth-footer"><span>Crypt@trix · School Edition</span><a href="/mod/login">Moderator sign in</a></footer>
+      <footer className="auth-footer"><span>Crypt@trix · School Edition</span><a href="/mod/login" onClick={openModeratorLogin}>Moderator sign in</a></footer>
+      {(landingReveal || (location.state as { authReveal?: string } | null)?.authReveal) && <div className="login-route-handoff" aria-hidden="true" />}
     </main>
   )
 }

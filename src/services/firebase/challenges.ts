@@ -21,33 +21,44 @@ const CHALLENGE_ASSETS_BUCKET = 'challenge-assets'
 export interface CompetitionSettings {
   started: boolean
   unlockAt: string | null
+  endsAt: string | null
 }
 
 export async function getCompetitionSettings(): Promise<CompetitionSettings> {
   const snapshot = await getDoc(doc(db, 'competitionSettings', 'current'))
-  if (!snapshot.exists()) return { started: false, unlockAt: null }
+  if (!snapshot.exists()) return { started: false, unlockAt: null, endsAt: null }
   const data = snapshot.data()
   const unlockAt = data.unlockAt
+  const endsAt = data.endsAt
   return {
     started: data.started === true,
     unlockAt: unlockAt instanceof Timestamp ? unlockAt.toDate().toISOString() : null,
+    endsAt: endsAt instanceof Timestamp ? endsAt.toDate().toISOString() : null,
   }
 }
 
-export async function saveCompetitionUnlock(unlockAt: string): Promise<CompetitionSettings> {
-  const date = new Date(unlockAt)
-  if (!Number.isFinite(date.getTime())) throw new Error('Choose a valid unlock date and time.')
+export async function saveCompetitionTimes(unlockAt: string, endsAt: string): Promise<CompetitionSettings> {
+  const unlockDate = new Date(unlockAt)
+  const endDate = new Date(endsAt)
+  if (!Number.isFinite(unlockDate.getTime()) || !Number.isFinite(endDate.getTime())) {
+    throw new Error('Choose valid unlock and end dates and times.')
+  }
+  if (endDate.getTime() <= unlockDate.getTime()) {
+    throw new Error('Competition end time must be after the first-challenge unlock time.')
+  }
   await setDoc(doc(db, 'competitionSettings', 'current'), {
-    unlockAt: Timestamp.fromDate(date),
+    unlockAt: Timestamp.fromDate(unlockDate),
+    endsAt: Timestamp.fromDate(endDate),
     started: false,
     updatedAt: serverTimestamp(),
   }, { merge: true })
-  return { started: false, unlockAt: date.toISOString() }
+  return { started: false, unlockAt: unlockDate.toISOString(), endsAt: endDate.toISOString() }
 }
 
 export async function startCompetition(): Promise<CompetitionSettings> {
   const settings = await getCompetitionSettings()
   if (!settings.unlockAt) throw new Error('Set the first-challenge unlock date and time first.')
+  if (!settings.endsAt) throw new Error('Set the competition end date and time first.')
   await setDoc(doc(db, 'competitionSettings', 'current'), {
     started: true,
     startedAt: serverTimestamp(),

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LockKeyhole } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { FirebaseError } from 'firebase/app'
 import BrandMark from '../../../components/ui/BrandMark'
 import GoogleIcon from '../../../components/ui/GoogleIcon'
@@ -42,6 +42,7 @@ function moderatorSignInError(error: unknown): string {
 
 function ModeratorLoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
   const [pending, setPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -59,8 +60,10 @@ function ModeratorLoginPage() {
     }
   }
 
+  const authReveal = (location.state as { authReveal?: string } | null)?.authReveal
+
   return (
-    <main className="auth-page moderator-auth-page">
+    <main className={`auth-page moderator-auth-page${authReveal ? ' route-handoff moderator-route-handoff' : ''}`}>
       <div className="auth-topbar"><BrandMark subtitle="Moderator workspace" /></div>
       <section className="auth-layout moderator-auth-layout">
         <div className="auth-intro">
@@ -82,7 +85,8 @@ function ModeratorLoginPage() {
           <p className="auth-footnote">Only explicitly allowlisted Google accounts can access the moderator workspace.</p>
         </section>
       </section>
-      <footer className="auth-footer"><a href="/login">Return to student sign in</a><span>Crypt@trix · School Edition</span></footer>
+      <footer className="auth-footer"><a href="/login" onClick={(event) => { event.preventDefault(); navigate('/login', { state: { authReveal: 'moderator' } }) }}>Return to student sign in</a><span>Crypt@trix · School Edition</span></footer>
+      {authReveal && <div className="login-route-handoff" aria-hidden="true" />}
     </main>
   )
 }

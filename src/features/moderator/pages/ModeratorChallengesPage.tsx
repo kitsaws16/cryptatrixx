@@ -19,7 +19,7 @@ import {
   getCompetitionSettings,
   listChallenges,
   saveChallenge as saveChallengeToDatabase,
-  saveCompetitionUnlock,
+  saveCompetitionTimes as saveCompetitionTimesToDatabase,
   startCompetition,
   type Challenge,
   type ChallengeAsset,
@@ -75,6 +75,7 @@ function ModeratorChallengesPage() {
   const [uploadProgress, setUploadProgress] = useState(0)
   const [longWait, setLongWait] = useState(false)
   const [unlockAt, setUnlockAt] = useState('')
+  const [endsAt, setEndsAt] = useState('')
   const [competitionStarted, setCompetitionStarted] = useState(false)
   const [competitionBusy, setCompetitionBusy] = useState(false)
   const [competitionError, setCompetitionError] = useState<string | null>(null)
@@ -93,6 +94,7 @@ function ModeratorChallengesPage() {
       .then((settings) => {
         if (!active) return
         setUnlockAt(toDatetimeLocal(settings.unlockAt))
+        setEndsAt(toDatetimeLocal(settings.endsAt))
         setCompetitionStarted(settings.started)
       })
       .catch((error: unknown) => {
@@ -116,14 +118,15 @@ function ModeratorChallengesPage() {
     }
   }, [])
 
-  async function saveUnlockTime() {
+  async function saveCompetitionTimes() {
     setCompetitionBusy(true)
     setCompetitionError(null)
     setCompetitionStatus(null)
     try {
-      const settings = await saveCompetitionUnlock(unlockAt)
+      const settings = await saveCompetitionTimesToDatabase(unlockAt, endsAt)
       setUnlockAt(toDatetimeLocal(settings.unlockAt))
-      setCompetitionStatus('First-challenge unlock time saved.')
+      setEndsAt(toDatetimeLocal(settings.endsAt))
+      setCompetitionStatus('Competition unlock and end times saved.')
     } catch (error) {
       setCompetitionError(error instanceof Error ? error.message : 'Could not save unlock time.')
     } finally {
@@ -319,8 +322,8 @@ function ModeratorChallengesPage() {
       <section className="section-block competition-unlock-panel">
         <div>
           <p className="eyebrow">Competition start</p>
-          <h2>First challenge unlock time</h2>
-          <p>Set the absolute unlock date and time. Starting the competition enables the countdown or unlocks the challenge immediately when its time has passed.</p>
+          <h2>Competition schedule</h2>
+          <p>Set the absolute first-challenge unlock and competition end times, then start the competition.</p>
         </div>
         <div className="competition-unlock-controls">
           <label>
@@ -332,19 +335,28 @@ function ModeratorChallengesPage() {
               disabled={competitionBusy}
             />
           </label>
+          <label>
+            <span>End date and time</span>
+            <input
+              type="datetime-local"
+              value={endsAt}
+              onChange={(event) => setEndsAt(event.target.value)}
+              disabled={competitionBusy}
+            />
+          </label>
           <button
             className="button button-secondary"
             type="button"
-            onClick={() => void saveUnlockTime()}
-            disabled={competitionBusy || !unlockAt}
+            onClick={() => void saveCompetitionTimes()}
+            disabled={competitionBusy || !unlockAt || !endsAt}
           >
-            Save unlock time
+            Save times
           </button>
           <button
             className="button button-primary"
             type="button"
             onClick={() => void handleStartCompetition()}
-            disabled={competitionBusy || !unlockAt || competitionStarted}
+            disabled={competitionBusy || !unlockAt || !endsAt || competitionStarted}
           >
             {competitionStarted ? 'Competition started' : 'Start Competition'}
           </button>

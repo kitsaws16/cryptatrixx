@@ -136,6 +136,20 @@ function LevelPage() {
   const firstChallengeLockedByCompetition = activeChallenge.order === 1
     && (!competitionSettings?.started
       || (competitionSettings.unlockAt !== null && Date.parse(competitionSettings.unlockAt) > now))
+  const competitionEnded = competitionSettings?.started === true
+    && competitionSettings.endsAt !== null
+    && Date.parse(competitionSettings.endsAt) <= now
+  const competitionRemaining = competitionSettings?.started === true
+    && competitionSettings.endsAt !== null
+    && now > 0
+    ? Math.max(0, Date.parse(competitionSettings.endsAt) - now)
+    : null
+  const remainingHours = competitionRemaining === null ? 0 : Math.floor(competitionRemaining / 3_600_000)
+  const remainingMinutes = competitionRemaining === null ? 0 : Math.floor((competitionRemaining % 3_600_000) / 60_000)
+  const remainingSeconds = competitionRemaining === null ? 0 : Math.floor((competitionRemaining % 60_000) / 1000)
+  const competitionCountdown = competitionRemaining === null
+    ? null
+    : `${String(remainingHours).padStart(2, '0')}:${String(remainingMinutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`
   const unlockRemaining = competitionSettings?.unlockAt
     ? Math.max(0, Date.parse(competitionSettings.unlockAt) - now)
     : 0
@@ -194,9 +208,26 @@ function LevelPage() {
         eyebrow={`Challenge ${String(activeChallenge.order).padStart(2, '0')} / ${challenges.length}`}
         title={challengeTitle}
         description="Read the moderator’s instructions and review any attached files."
-        action={<StatusBadge tone={challengeProgress?.solved ? 'success' : locked ? 'neutral' : 'accent'}>{challengeProgress?.solved ? 'Solved' : locked ? 'Locked' : 'Available'}</StatusBadge>}
+        action={
+          <>
+            {competitionCountdown && !competitionEnded && (
+              <StatusBadge tone="warning">Ends in {competitionCountdown}</StatusBadge>
+            )}
+            <StatusBadge tone={challengeProgress?.solved ? 'success' : locked || competitionEnded ? 'neutral' : 'accent'}>
+              {competitionEnded ? 'Competition ended' : challengeProgress?.solved ? 'Solved' : locked ? 'Locked' : 'Available'}
+            </StatusBadge>
+          </>
+        }
       />
-      {firstChallengeLockedByCompetition ? (
+      {competitionEnded ? (
+        <section className="locked-state">
+          <span className="locked-state-icon"><LockKeyhole size={21} /></span>
+          <div>
+            <h2>The competition has ended</h2>
+            <p>Challenge submissions and timers are now closed.</p>
+          </div>
+        </section>
+      ) : firstChallengeLockedByCompetition ? (
         <section className="locked-state">
           <span className="locked-state-icon"><LockKeyhole size={21} /></span>
           <div>

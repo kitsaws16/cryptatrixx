@@ -129,28 +129,32 @@ async function getPublishedChallenges(token: string): Promise<PublishedChallenge
     .sort((first, second) => first.order - second.order)
 }
 
-async function getCompetitionSettings(token: string): Promise<{ started: boolean; unlockAt: string | null }> {
+async function getCompetitionSettings(token: string): Promise<{ started: boolean; unlockAt: string | null; endsAt: string | null }> {
   const response = await fetch(
     `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/competitionSettings/current`,
     { headers: { Authorization: `Bearer ${token}` } },
   )
-  if (response.status === 404) return { started: false, unlockAt: null }
+  if (response.status === 404) return { started: false, unlockAt: null, endsAt: null }
   if (!response.ok) throw new Error('Could not load competition settings.')
   const document = await response.json() as {
     fields?: {
       started?: { booleanValue?: boolean }
       unlockAt?: { timestampValue?: string }
+      endsAt?: { timestampValue?: string }
     }
   }
   return {
     started: document.fields?.started?.booleanValue === true,
     unlockAt: document.fields?.unlockAt?.timestampValue ?? null,
+    endsAt: document.fields?.endsAt?.timestampValue ?? null,
   }
 }
 
-function ensureFirstChallengeUnlocked(settings: { started: boolean; unlockAt: string | null }): void {
+function ensureCompetitionActive(settings: { started: boolean; unlockAt: string | null; endsAt: string | null }): void {
   if (!settings.started) throw new Error('The competition has not started.')
   if (!settings.unlockAt) throw new Error('The first-challenge unlock time has not been set.')
+  if (!settings.endsAt) throw new Error('The competition end time has not been set.')
+  if (Date.parse(settings.endsAt) <= Date.now()) throw new Error('The competition has ended.')
   if (Date.parse(settings.unlockAt) > Date.now()) {
     throw new Error('The first challenge is still locked.')
   }
@@ -209,12 +213,10 @@ Deno.serve(async (request: Request) => {
       const challenges = await getPublishedChallenges(token)
       const challengeIndex = challenges.findIndex((challenge) => challenge.id === body.challengeId)
       if (challengeIndex < 0) return respond({ error: 'This challenge is not published.' }, 404)
-      if (challengeIndex === 0) {
-        try {
-          ensureFirstChallengeUnlocked(await getCompetitionSettings(token))
-        } catch (error) {
-          return respond({ error: error instanceof Error ? error.message : 'The first challenge is locked.' }, 409)
-        }
+      try {
+        ensureCompetitionActive(await getCompetitionSettings(token))
+      } catch (error) {
+        return respond({ error: error instanceof Error ? error.message : 'Competition is unavailable.' }, 409)
       }
       for (const previousChallenge of challenges.slice(0, challengeIndex)) {
         const { data: previousProgress } = await supabase
@@ -281,12 +283,10 @@ Deno.serve(async (request: Request) => {
       const challenges = await getPublishedChallenges(token)
       const challengeIndex = challenges.findIndex((challenge) => challenge.id === body.challengeId)
       if (challengeIndex < 0) return respond({ error: 'This challenge is not published.' }, 404)
-      if (challengeIndex === 0) {
-        try {
-          ensureFirstChallengeUnlocked(await getCompetitionSettings(token))
-        } catch (error) {
-          return respond({ error: error instanceof Error ? error.message : 'The first challenge is locked.' }, 409)
-        }
+      try {
+        ensureCompetitionActive(await getCompetitionSettings(token))
+      } catch (error) {
+        return respond({ error: error instanceof Error ? error.message : 'Competition is unavailable.' }, 409)
       }
 
       const { data, error } = await supabase.rpc('submit_challenge_answer', {
