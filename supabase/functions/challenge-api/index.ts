@@ -192,6 +192,23 @@ Deno.serve(async (request: Request) => {
       return respond({ progress: data ?? [] })
     }
 
+    if (body.action === 'reset_competition') {
+      await getModeratorUid(request)
+      const { error: attemptsError } = await supabase
+        .from('challenge_attempts')
+        .delete()
+        .not('id', 'is', null)
+      if (attemptsError) throw new Error('Could not reset challenge attempts.')
+
+      const { error: progressError } = await supabase
+        .from('challenge_progress')
+        .delete()
+        .neq('student_uid', '')
+      if (progressError) throw new Error('Could not reset challenge progress.')
+
+      return respond({ reset: true })
+    }
+
     if (body.action === 'set_hint') {
       await getModeratorUid(request)
       if (

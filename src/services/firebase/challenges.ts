@@ -73,6 +73,13 @@ export async function startCompetition(unlockAt?: string, endsAt?: string): Prom
   }
   if (!settings.unlockAt) throw new Error('Set the first-challenge unlock date and time first.')
   if (!settings.endsAt) throw new Error('Set the competition end date and time first.')
+  const { error: resetError } = await getSupabaseClient()
+    .functions
+    .invoke('challenge-api', { body: { action: 'reset_competition' } })
+  if (resetError) {
+    const message = await getChallengeApiErrorMessage(resetError)
+    throw new Error(`Could not reset previous competition data: ${message}`)
+  }
   await setDoc(doc(db, 'competitionSettings', 'current'), {
     started: true,
     startedAt: serverTimestamp(),
