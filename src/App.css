@@ -247,6 +247,9 @@
 .metric-value { margin-top: 7px; color: var(--ink); font-family: var(--font-cipher); font-size: 27px; font-weight: 650; line-height: 1; }
 .metric-detail { margin-top: 8px; font-size: 11px; }
 .dashboard-grid, .moderator-dashboard-grid, .puzzle-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, .9fr); align-items: start; gap: 18px; }
+.student-overview-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.student-next-panel { width: 100%; }
+.student-next-button { width: 100%; margin-top: 18px; }
 .section-block, .puzzle-panel, .puzzle-side-panel, .competition-panel { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
 .section-block { padding: 22px; }
 .section-heading-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 17px; }
@@ -969,6 +972,15 @@
   gap: 12px;
   padding: 17px;
   border-bottom: 1px solid var(--line);
+}
+
+.participant-card-brand {
+  margin: 0 0 2px;
+  color: var(--color-muted-crimson);
+  font-family: var(--font-cipher);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
 }
 
 .participant-avatar {

@@ -206,6 +206,7 @@ function ModeratorParticipantsPage() {
                     {participant.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
                   </div>
                   <div>
+                    <p className="participant-card-brand">CRYPTIX</p>
                     <strong>{participant.name}</strong>
                     <span>Class {participant.className}{participant.section}</span>
                   </div>

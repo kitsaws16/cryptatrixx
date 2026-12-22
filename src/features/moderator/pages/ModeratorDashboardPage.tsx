@@ -100,7 +100,7 @@ function ModeratorDashboardPage() {
         </div>
         <aside className="competition-panel">
           <p className="eyebrow">Competition controls</p>
-          <div className="competition-panel-title"><h2>Cryptix</h2><StatusBadge tone={started ? 'success' : 'neutral'}>{started ? 'Live' : 'Not started'}</StatusBadge></div>
+          <div className="competition-panel-title"><h2>CRYPTIX</h2><StatusBadge tone={started ? 'success' : 'neutral'}>{started ? 'Live' : 'Not started'}</StatusBadge></div>
           <p className="competition-description">Competition schedule and participant progress are loaded from live competition data.</p>
           <div className="competition-detail"><span>Scheduled end</span><strong>{endsAt ? new Date(endsAt).toLocaleString() : '—'}</strong></div>
           <div className="competition-detail"><span>Available levels</span><strong>{levelCount}</strong></div>
