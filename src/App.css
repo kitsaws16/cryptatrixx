@@ -219,6 +219,23 @@
 .profile-logout:disabled { cursor: wait; opacity: .65; }
 .profile-menu-error { padding: 8px 9px 2px; color: var(--color-warm-ivory); font-size: 11px; }
 .avatar { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #6b303b; border-radius: 50%; color: var(--color-warm-ivory); background: var(--color-burgundy); font-size: 11px; font-weight: 700; }
+.avatar-image { object-fit: cover; object-position: center; }
+.profile-completion-layout { grid-template-columns: minmax(0, 1fr) minmax(420px, 560px); }
+.profile-picture-picker { display: grid; gap: 10px; margin: 4px 0 14px; }
+.profile-picture-shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.profile-picture-shapes button { min-height: 34px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--muted); background: var(--color-obsidian); text-transform: capitalize; cursor: pointer; }
+.profile-picture-shapes button.selected { border-color: var(--color-muted-crimson); color: var(--color-warm-ivory); background: var(--color-burgundy); }
+.profile-picture-upload { position: relative; overflow: hidden; cursor: pointer; }
+.profile-picture-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.profile-picture-preview { width: 220px; max-width: 100%; margin-inline: auto; overflow: hidden; border: 1px solid var(--line-strong); background: var(--color-obsidian); touch-action: none; }
+.profile-picture-preview-circle { aspect-ratio: 1; border-radius: 50%; cursor: move; }
+.profile-picture-preview-square { aspect-ratio: 1; }
+.profile-picture-preview-rectangle { aspect-ratio: 16 / 9; }
+.profile-picture-preview img { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
+.profile-picture-preview-circle img { object-fit: cover; }
+.profile-picture-zoom { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+.profile-picture-empty { color: var(--quiet); font-size: 11px; text-align: center; }
+.profile-picture-disclaimer { color: var(--quiet); font-size: 10px; line-height: 1.5; }
 .header-profile-copy strong { font-size: 12px; font-weight: 650; }
 .header-profile-copy span { font-family: var(--font-cipher); }
 .header-profile-copy span { margin-top: 3px; color: var(--muted); font-size: 11px; }

@@ -11,6 +11,9 @@ export interface StudentAccountProfile {
   section: string
   role: 'student'
   profileComplete: boolean
+  photoURL?: string
+  photoShape?: 'circle' | 'square' | 'rectangle'
+  uploadedByUid?: string
 }
 
 export interface ParticipantProfile extends StudentAccountProfile {
@@ -36,6 +39,11 @@ function readStudentProfile(data: Record<string, unknown>): StudentAccountProfil
     section: data.section,
     role: 'student',
     profileComplete: data.profileComplete,
+    photoURL: typeof data.photoURL === 'string' ? data.photoURL : undefined,
+    photoShape: data.photoShape === 'circle' || data.photoShape === 'square' || data.photoShape === 'rectangle'
+      ? data.photoShape
+      : undefined,
+    uploadedByUid: typeof data.uploadedByUid === 'string' ? data.uploadedByUid : undefined,
   }
 }
 
@@ -58,6 +66,9 @@ export async function getOrCreateStudentProfile(user: User): Promise<StudentAcco
     section: '',
     role: 'student',
     profileComplete: false,
+    photoURL: '',
+    photoShape: 'circle',
+    uploadedByUid: user.uid,
   }
   await setDoc(profileRef, profile)
   return profile
@@ -67,6 +78,8 @@ export async function completeStudentProfile(
   uid: string,
   className: string,
   section: string,
+  photoURL?: string,
+  photoShape?: 'circle' | 'square' | 'rectangle',
 ): Promise<void> {
   const normalizedClassName = className.trim()
   const normalizedSection = section.trim()
@@ -81,6 +94,9 @@ export async function completeStudentProfile(
     className: normalizedClassName,
     section: normalizedSection,
     profileComplete: true,
+    ...(photoURL ? { photoURL } : {}),
+    ...(photoShape ? { photoShape } : {}),
+    uploadedByUid: uid,
   })
 }
 

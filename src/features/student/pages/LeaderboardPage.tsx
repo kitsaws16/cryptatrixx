@@ -32,7 +32,6 @@ function LeaderboardPage() {
             </article>
           ))}
         </div>
-        <p className="eyebrow">Remaining participants</p>
         <div className="table-scroll"><table className="data-table leaderboard-table"><thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">Class</th><th scope="col">Levels solved</th><th scope="col">Points</th></tr></thead><tbody>
           {placeholderEntries.slice(3).map((entry) => <tr key={entry.rank}><td><span className="rank-number">{entry.rank}</span></td><td><strong>{entry.name}</strong></td><td>{entry.className}{entry.section}</td><td>— / —</td><td className="points-cell">—</td></tr>)}
         </tbody></table></div>

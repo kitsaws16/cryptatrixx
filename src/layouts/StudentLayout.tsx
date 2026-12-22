@@ -74,7 +74,11 @@ function StudentLayout() {
         <div className="header-profile">
           <details className="profile-menu" ref={profileMenuRef}>
             <summary className="profile-trigger" aria-label="Open profile menu">
-              <span className="avatar" aria-hidden="true">{profile?.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span>
+              {profile?.photoURL ? (
+                <img className="avatar avatar-image" src={profile.photoURL} alt="" />
+              ) : (
+                <span className="avatar" aria-hidden="true">{profile?.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span>
+              )}
               <span className="header-profile-copy"><strong>{profile?.name}</strong><span>Class {profile?.className}{profile?.section}</span></span>
               <ChevronDown className="profile-chevron" size={16} aria-hidden="true" />
             </summary>
