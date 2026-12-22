@@ -377,7 +377,10 @@ export async function listStandingsProgress(): Promise<StandingsProgress[]> {
       'challenge-api',
       { body: { action: 'standings' } },
     )
-  if (error) throw new Error(await getChallengeApiErrorMessage(error))
+  if (error) {
+    const message = await getChallengeApiErrorMessage(error)
+    throw new Error(`Could not load standings progress: ${message}`)
+  }
   if (!data || !Array.isArray(data.progress)) throw new Error('The challenge service returned invalid standings.')
   return data.progress.map((row) => ({
     studentUid: row.student_uid,

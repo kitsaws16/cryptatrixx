@@ -23,24 +23,34 @@ function LeaderboardPage() {
 
   useEffect(() => {
     let active = true
-    void Promise.all([listLeaderboardProfiles(), listStandingsProgress(), listPublishedChallenges()])
-      .then(([loadedProfiles, progress, challenges]) => {
-        if (!active) return
-        setProfiles(loadedProfiles)
-        setLevelCount(challenges.length)
-        setStandings(loadedProfiles.map((profile) => {
-          const rows = progress.filter((row) => row.studentUid === profile.uid)
-          return {
-            profile,
-            points: rows.reduce((total, row) => total + row.pointsAwarded, 0),
-            levelsSolved: rows.filter((row) => row.solved).length,
-          }
-        }).sort((a, b) => b.points - a.points || b.levelsSolved - a.levelsSolved || a.profile.name.localeCompare(b.profile.name)))
-      })
-      .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load standings.')
-      })
-      .finally(() => { if (active) setLoading(false) })
+    void (async () => {
+      const failures: string[] = []
+      const [profilesResult, progressResult, challengesResult] = await Promise.allSettled([
+        listLeaderboardProfiles(),
+        listStandingsProgress(),
+        listPublishedChallenges(),
+      ])
+      if (!active) return
+      if (profilesResult.status === 'rejected') failures.push(profilesResult.reason instanceof Error ? profilesResult.reason.message : 'Could not load public profiles.')
+      if (progressResult.status === 'rejected') failures.push(progressResult.reason instanceof Error ? progressResult.reason.message : 'Could not load saved progress.')
+      if (challengesResult.status === 'rejected') failures.push(challengesResult.reason instanceof Error ? challengesResult.reason.message : 'Could not load challenges.')
+
+      const loadedProfiles = profilesResult.status === 'fulfilled' ? profilesResult.value : []
+      const progress = progressResult.status === 'fulfilled' ? progressResult.value : []
+      const challenges = challengesResult.status === 'fulfilled' ? challengesResult.value : []
+      setProfiles(loadedProfiles)
+      setLevelCount(challenges.length)
+      setStandings(loadedProfiles.map((profile) => {
+        const rows = progress.filter((row) => row.studentUid === profile.uid)
+        return {
+          profile,
+          points: rows.reduce((total, row) => total + row.pointsAwarded, 0),
+          levelsSolved: rows.filter((row) => row.solved).length,
+        }
+      }).sort((a, b) => b.points - a.points || b.levelsSolved - a.levelsSolved || a.profile.name.localeCompare(b.profile.name)))
+      setError(failures.length ? failures.join(' ') : null)
+      setLoading(false)
+    })()
     return () => { active = false }
   }, [])
 
