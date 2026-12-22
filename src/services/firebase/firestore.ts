@@ -50,6 +50,18 @@ function readStudentProfile(data: Record<string, unknown>): StudentAccountProfil
   }
 }
 
+async function syncPublicProfile(
+  uid: string,
+  profile: StudentAccountProfile,
+): Promise<void> {
+  if (!profile.profileComplete) return
+  await setDoc(doc(db, 'publicProfiles', uid), {
+    name: profile.name,
+    className: profile.className,
+    section: profile.section,
+  })
+}
+
 export async function getOrCreateStudentProfile(user: User): Promise<StudentAccountProfile> {
   if (!isAuthorizedSchoolAccount(user) || !user.email) {
     throw new Error('A verified @tagoreint.com Google account is required.')
@@ -59,7 +71,9 @@ export async function getOrCreateStudentProfile(user: User): Promise<StudentAcco
   const profileSnapshot = await getDoc(profileRef)
 
   if (profileSnapshot.exists()) {
-    return readStudentProfile(profileSnapshot.data())
+    const profile = readStudentProfile(profileSnapshot.data())
+    await syncPublicProfile(user.uid, profile)
+    return profile
   }
 
   const profile: StudentAccountProfile = {
@@ -98,11 +112,11 @@ export async function completeStudentProfile(
     ...(photoURL ? { photoURL } : {}),
     uploadedByUid: uid,
   })
-  await setDoc(doc(db, 'publicProfiles', uid), {
-    name: (await getDoc(doc(db, 'users', uid))).data()?.name,
-    className: normalizedClassName,
-    section: normalizedSection,
-  })
+  const savedProfile = await getDoc(doc(db, 'users', uid))
+  if (!savedProfile.exists()) {
+    throw new Error('Your profile was saved, but it could not be reloaded.')
+  }
+  await syncPublicProfile(uid, readStudentProfile(savedProfile.data()))
 }
 
 export async function listParticipants(): Promise<ParticipantProfile[]> {
