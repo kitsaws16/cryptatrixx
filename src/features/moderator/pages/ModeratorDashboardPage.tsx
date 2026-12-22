@@ -28,7 +28,7 @@ function ModeratorDashboardPage() {
         </div>
         <aside className="competition-panel">
           <p className="eyebrow">Competition controls</p>
-          <div className="competition-panel-title"><h2>Competition Name</h2><StatusBadge tone="neutral">Status pending</StatusBadge></div>
+          <div className="competition-panel-title"><h2>Cryptix</h2><StatusBadge tone="neutral">Status pending</StatusBadge></div>
           <p className="competition-description">Competition details and participant progress will appear here.</p>
           <div className="competition-detail"><span>Scheduled end</span><strong>—</strong></div>
           <div className="competition-detail"><span>Available levels</span><strong>—</strong></div>

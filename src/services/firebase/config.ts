@@ -21,7 +21,7 @@ if (missingConfig.length > 0) {
 // Prevent Firebase from being initialized more than once.
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 
-// Services used throughout Crypt@trix.
+// Services used throughout Cryptix.
 export const auth = getAuth(app)
 export const db = getFirestore(app)
 

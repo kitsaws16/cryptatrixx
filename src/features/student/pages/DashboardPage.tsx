@@ -49,7 +49,7 @@ function DashboardPage() {
   return (
     <div className="content-stack">
       <PageHeading
-        eyebrow={`Class ${profile?.className}${profile?.section} · Student dashboard`}
+        eyebrow="Student dashboard"
         title={`Good morning, ${profile?.name.split(' ')[0]}.`}
         description="Your next challenge is waiting. Pick up where you left off."
         action={<StatusBadge tone="success">Competition live</StatusBadge>}

@@ -1,14 +1,41 @@
 import { ChevronDown, LayoutDashboard, LogOut, Puzzle, Trophy, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/ui/BrandMark'
 import { useAuth } from '../features/auth/useAuth'
 import { signOut } from '../services/firebase/auth'
+import { getCompetitionSettings } from '../services/firebase/challenges'
 
 function ModeratorLayout() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [remainingTime, setRemainingTime] = useState('00:00:00')
+
+  useEffect(() => {
+    let active = true
+    let timer = 0
+    void getCompetitionSettings().then((settings) => {
+      if (!active) return
+      const update = () => {
+        if (!settings.started || !settings.endsAt) {
+          setRemainingTime('00:00:00')
+          return
+        }
+        const remaining = Math.max(0, Date.parse(settings.endsAt) - Date.now())
+        const hours = Math.floor(remaining / 3_600_000)
+        const minutes = Math.floor((remaining % 3_600_000) / 60_000)
+        const seconds = Math.floor((remaining % 60_000) / 1000)
+        setRemainingTime([hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':'))
+      }
+      update()
+      timer = window.setInterval(update, 1000)
+    })
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [])
   const displayName = user?.displayName?.trim() || user?.email?.split('@')[0] || 'Moderator'
   const initials = displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 
@@ -61,7 +88,11 @@ function ModeratorLayout() {
         </div>
       </header>
       <main className="page-content"><Outlet /></main>
-      <footer className="site-footer"><span>Crypt@trix · Moderator workspace</span><span>Preview data</span></footer>
+      <footer className="site-footer">
+        <span className="footer-side-text">Cryptix · Moderator workspace</span>
+        <span className="footer-clock" aria-label="Competition time remaining">{remainingTime}</span>
+        <span className="footer-side-text">Preview data</span>
+      </footer>
     </div>
   )
 }

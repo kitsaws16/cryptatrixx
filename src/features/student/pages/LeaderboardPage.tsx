@@ -20,7 +20,7 @@ function LeaderboardPage() {
         <MetricCard label="Participants" value="—" detail="Across all classes" icon={<Medal size={18} />} tone="gold" />
       </section>
       <section className="section-block leaderboard-table-wrap">
-        <div className="section-heading-row"><div><p className="eyebrow">All participants</p><h2>Competition standings</h2></div><span className="muted-copy">Crypt@trix 2026</span></div>
+        <div className="section-heading-row"><div><p className="eyebrow">All participants</p><h2>Competition standings</h2></div><span className="muted-copy">Cryptix 2026</span></div>
         <div className="leaderboard-podium" aria-label="Top three participants">
           {placeholderEntries.slice(0, 3).map((entry, index) => (
             <article className={`leaderboard-podium-card podium-${index + 1}`} key={entry.rank}>

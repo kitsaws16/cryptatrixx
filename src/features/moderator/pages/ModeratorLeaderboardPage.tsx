@@ -43,7 +43,7 @@ function ModeratorLeaderboardPage() {
             <p className="eyebrow">All participants</p>
             <h2>Live standings</h2>
           </div>
-          <span className="muted-copy">Crypt@trix 2026</span>
+          <span className="muted-copy">Cryptix 2026</span>
         </div>
         <div className="leaderboard-podium" aria-label="Top three participants">
           {placeholderEntries.slice(0, 3).map((entry, index) => (

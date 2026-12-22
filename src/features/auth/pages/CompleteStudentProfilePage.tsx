@@ -77,7 +77,7 @@ function CompleteStudentProfilePage() {
           {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
         </section>
       </section>
-      <footer className="auth-footer"><span>Crypt@trix · School Edition</span><span>Profile details are private to your account</span></footer>
+      <footer className="auth-footer"><span>Cryptix · School Edition</span><span>Profile details are private to your account</span></footer>
     </main>
   )
 }

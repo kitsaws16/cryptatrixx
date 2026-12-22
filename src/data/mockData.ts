@@ -20,7 +20,7 @@ export const leaderboard: LeaderboardEntry[] = [
 ]
 
 export const competition: CompetitionSummary = {
-  title: 'Crypt@trix 2026',
+  title: 'Cryptix 2026',
   status: 'live',
   endsAt: 'Today, 4:00 PM',
   participants: 128,

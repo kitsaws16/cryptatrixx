@@ -85,7 +85,7 @@ function ModeratorLoginPage() {
           <p className="auth-footnote">Only explicitly allowlisted Google accounts can access the moderator workspace.</p>
         </section>
       </section>
-      <footer className="auth-footer"><a href="/login" onClick={(event) => { event.preventDefault(); navigate('/login', { state: { authReveal: 'moderator' } }) }}>Return to student sign in</a><span>Crypt@trix · School Edition</span></footer>
+      <footer className="auth-footer"><a href="/login" onClick={(event) => { event.preventDefault(); navigate('/login', { state: { authReveal: 'moderator' } }) }}>Return to student sign in</a><span>Cryptix · School Edition</span></footer>
       {authReveal && <div className="login-route-handoff" aria-hidden="true" />}
     </main>
   )

@@ -1,9 +1,10 @@
 import { ChevronDown, LayoutDashboard, LogOut, Puzzle, Trophy } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/ui/BrandMark'
 import { useAuth } from '../features/auth/useAuth'
 import { signOut } from '../services/firebase/auth'
+import { getCompetitionSettings } from '../services/firebase/challenges'
 
 function StudentLayout() {
   const isLevelRoute = Boolean(useMatch('/level/:levelId'))
@@ -12,6 +13,32 @@ function StudentLayout() {
   const profileMenuRef = useRef<HTMLDetailsElement>(null)
   const [logoutPending, setLogoutPending] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [remainingTime, setRemainingTime] = useState('00:00:00')
+
+  useEffect(() => {
+    let active = true
+    let timer = 0
+    void getCompetitionSettings().then((settings) => {
+      if (!active) return
+      const update = () => {
+        if (!settings.started || !settings.endsAt) {
+          setRemainingTime('00:00:00')
+          return
+        }
+        const remaining = Math.max(0, Date.parse(settings.endsAt) - Date.now())
+        const hours = Math.floor(remaining / 3_600_000)
+        const minutes = Math.floor((remaining % 3_600_000) / 60_000)
+        const seconds = Math.floor((remaining % 60_000) / 1000)
+        setRemainingTime([hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':'))
+      }
+      update()
+      timer = window.setInterval(update, 1000)
+    })
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [])
 
   async function handleSignOut() {
     setLogoutPending(true)
@@ -63,7 +90,11 @@ function StudentLayout() {
         </div>
       </header>
       <main className="page-content"><Outlet /></main>
-      <footer className="site-footer"><span>Crypt@trix · School Edition</span><a href="/mod/login">Moderator access</a></footer>
+      <footer className="site-footer">
+        <span className="footer-side-text">Cryptix · School Edition</span>
+        <span className="footer-clock" aria-label="Competition time remaining">{remainingTime}</span>
+        <a className="footer-side-text" href="/mod/login">Moderator access</a>
+      </footer>
     </div>
   )
 }

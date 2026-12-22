@@ -392,6 +392,11 @@ function LevelPage() {
             Next challenge <ArrowRight size={16} />
           </Link>
         )}
+        {!nextChallenge && (
+          <Link to="/dashboard" className="text-link">
+            Challenges overview <ArrowRight size={16} />
+          </Link>
+        )}
       </div>
     </div>
   )

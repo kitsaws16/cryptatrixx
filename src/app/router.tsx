@@ -60,7 +60,7 @@ export const router = createBrowserRouter([
     path: '*',
     element: (
       <main className="not-found-page">
-        <p className="eyebrow">Crypt@trix</p>
+        <p className="eyebrow">Cryptix</p>
         <h1>Page not found</h1>
         <p>This address does not match an available page.</p>
         <a className="button button-primary" href="/login">Return to sign in</a>

@@ -81,7 +81,7 @@ function LoginPage() {
           <p className="auth-footnote">Only verified @tagoreint.com accounts can access student pages.</p>
         </section>
       </section>
-      <footer className="auth-footer"><span>Crypt@trix · School Edition</span><a href="/mod/login" onClick={openModeratorLogin}>Moderator sign in</a></footer>
+      <footer className="auth-footer"><span>Cryptix · School Edition</span><a href="/mod/login" onClick={openModeratorLogin}>Moderator sign in</a></footer>
       {(landingReveal || (location.state as { authReveal?: string } | null)?.authReveal) && <div className="login-route-handoff" aria-hidden="true" />}
     </main>
   )
