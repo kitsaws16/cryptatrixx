@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "sync:moderator-claims": "node scripts/sync-moderator-claims.mjs"
+    "sync:moderator-claims": "node scripts/sync-moderator-claims.mjs",
+    "backfill:public-profiles": "node scripts/backfill-public-profiles.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
