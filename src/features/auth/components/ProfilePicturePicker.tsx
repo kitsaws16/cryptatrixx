@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from 'react'
 
 interface ProfilePicturePickerProps {
   value: string
@@ -20,6 +20,13 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [dragging, setDragging] = useState(false)
   const dragStart = useRef({ x: 0, y: 0, panX: 0, panY: 0 })
+
+  useEffect(() => {
+    const stopDragging = () => setDragging(false)
+    window.addEventListener('blur', stopDragging)
+    return () => window.removeEventListener('blur', stopDragging)
+  }, [])
+
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]
     if (!file) return
@@ -34,6 +41,7 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return
     setDragging(true)
     dragStart.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y }
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -41,10 +49,18 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
 
   function drag(event: PointerEvent<HTMLDivElement>) {
     if (!dragging) return
+    const sensitivity = 45
     setPan({
-      x: Math.max(-1, Math.min(1, dragStart.current.panX + (event.clientX - dragStart.current.x) / 110)),
-      y: Math.max(-1, Math.min(1, dragStart.current.panY + (event.clientY - dragStart.current.y) / 110)),
+      x: Math.max(-2, Math.min(2, dragStart.current.panX + (event.clientX - dragStart.current.x) / sensitivity)),
+      y: Math.max(-2, Math.min(2, dragStart.current.panY + (event.clientY - dragStart.current.y) / sensitivity)),
     })
+  }
+
+  function stopDrag(event: PointerEvent<HTMLDivElement>) {
+    setDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
   }
 
   async function applyImage() {
@@ -77,17 +93,19 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
       {source ? (
         <>
           <div
-            className="profile-picture-preview profile-picture-preview-circle"
+            className={`profile-picture-preview profile-picture-crop-stage${dragging ? ' dragging' : ''}`}
             onPointerDown={startDrag}
             onPointerMove={drag}
-            onPointerUp={() => setDragging(false)}
-            onPointerCancel={() => setDragging(false)}
+            onPointerUp={stopDrag}
+            onPointerCancel={stopDrag}
+            onLostPointerCapture={() => setDragging(false)}
           >
             <img
               src={source}
               alt="Profile picture preview"
-              style={{ transform: `translate(${pan.x * 18}%, ${pan.y * 18}%) scale(${zoom / 100})` }}
+              style={{ transform: `translate(${pan.x * 14}px, ${pan.y * 14}px) scale(${zoom / 100})` }}
             />
+            <div className="profile-picture-crop-circle" aria-hidden="true" />
           </div>
           <label className="profile-picture-zoom">
             <span>Zoom</span>
