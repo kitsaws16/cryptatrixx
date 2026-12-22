@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
 import {
@@ -33,6 +34,7 @@ function ModeratorParticipantsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [now, setNow] = useState(0)
+  const [selectedChallengeByParticipant, setSelectedChallengeByParticipant] = useState<Record<string, string>>({})
 
   useEffect(() => {
     const initialTimer = window.setTimeout(() => setNow(Date.now()), 0)
@@ -84,6 +86,29 @@ function ModeratorParticipantsPage() {
 
   function getHintsKey(participantUid: string, challengeId: string): string {
     return `${participantUid}:${challengeId}`
+  }
+
+  function getSelectedChallenge(participantUid: string): Challenge | undefined {
+    const participantProgress = getParticipantProgress(participantUid)
+    const selectedId = selectedChallengeByParticipant[participantUid]
+    const selected = challenges.find((challenge) => challenge.id === selectedId)
+    if (selected) return selected
+    return challenges.find((challenge) => !participantProgress.some(
+      (row) => row.challengeId === challenge.id && row.solved,
+    )) ?? challenges[challenges.length - 1]
+  }
+
+  function cycleChallenge(participantUid: string, direction: -1 | 1) {
+    const selected = getSelectedChallenge(participantUid)
+    const selectedIndex = selected ? challenges.findIndex((challenge) => challenge.id === selected.id) : 0
+    const nextIndex = Math.min(challenges.length - 1, Math.max(0, selectedIndex + direction))
+    const nextChallenge = challenges[nextIndex]
+    if (nextChallenge) {
+      setSelectedChallengeByParticipant((current) => ({
+        ...current,
+        [participantUid]: nextChallenge.id,
+      }))
+    }
   }
 
   async function saveHints(participantUid: string, challenge: Challenge) {
@@ -144,27 +169,38 @@ function ModeratorParticipantsPage() {
       {loading ? (
         <section className="section-block challenge-empty-state" role="status">Loading participants…</section>
       ) : (
-        <section className="participant-card-grid" aria-label="Participant progress">
-          {participants.map((participant) => {
+        <section className="participant-card-list" aria-label="Participant progress">
+          {[...participants].sort((first, second) => {
+            const firstComplete = getCurrentChallenge(first.uid) === undefined && challenges.length > 0
+            const secondComplete = getCurrentChallenge(second.uid) === undefined && challenges.length > 0
+            return Number(secondComplete) - Number(firstComplete)
+          }).map((participant, participantIndex, orderedParticipants) => {
             const participantProgress = getParticipantProgress(participant.uid)
             const currentChallenge = getCurrentChallenge(participant.uid)
-            const currentIndex = currentChallenge ? challenges.findIndex((challenge) => challenge.id === currentChallenge.id) : -1
-            const previousChallenge = currentIndex > 0
-              ? challenges[currentIndex - 1]
-              : currentIndex === -1 && challenges.length > 0
-                ? challenges[challenges.length - 1]
-                : undefined
-            const previousRow = previousChallenge
-              ? participantProgress.find((row) => row.challengeId === previousChallenge.id)
+            const selectedChallenge = getSelectedChallenge(participant.uid)
+            const selectedIndex = selectedChallenge
+              ? challenges.findIndex((challenge) => challenge.id === selectedChallenge.id)
+              : -1
+            const selectedRow = selectedChallenge
+              ? participantProgress.find((row) => row.challengeId === selectedChallenge.id)
               : undefined
-            const currentRow = currentChallenge
-              ? participantProgress.find((row) => row.challengeId === currentChallenge.id)
-              : undefined
-            const hintsKey = currentChallenge
-              ? getHintsKey(participant.uid, currentChallenge.id)
+            const isComplete = currentChallenge === undefined && challenges.length > 0
+            const previousParticipant = participantIndex > 0 ? orderedParticipants[participantIndex - 1] : undefined
+            const showCompletionDivider = !isComplete && previousParticipant
+              ? (getCurrentChallenge(previousParticipant.uid) === undefined && challenges.length > 0)
+              : false
+            const hintsKey = selectedChallenge
+              ? getHintsKey(participant.uid, selectedChallenge.id)
               : ''
+            const timeTaken = selectedRow?.solvedAt
+              ? formatDuration(selectedRow.startedAt, selectedRow.solvedAt, now)
+              : '—'
             return (
-              <article className="participant-progress-card" key={participant.uid}>
+              <div className="participant-card-group" key={participant.uid}>
+                {showCompletionDivider && (
+                  <div className="completion-divider"><span>Still in progress</span></div>
+                )}
+                <article className="participant-progress-card">
                 <div className="participant-card-heading">
                   <div className="participant-avatar" aria-hidden="true">
                     {participant.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
@@ -181,38 +217,47 @@ function ModeratorParticipantsPage() {
                   <span>Current level</span>
                   <strong>{currentChallenge ? `Level ${currentChallenge.order}: ${currentChallenge.title || 'Untitled'}` : 'All challenges completed'}</strong>
                 </div>
-                <dl className="participant-card-stats">
-                  <div>
-                    <dt>Previous level</dt>
-                    <dd>{previousRow?.solvedAt ? formatDuration(previousRow.startedAt, previousRow.solvedAt, now) : '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Current timer</dt>
-                    <dd>{currentChallenge ? formatDuration(currentRow?.startedAt ?? null, null, now) : '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Hints</dt>
-                    <dd>
-                      {currentChallenge ? (
-                        <input
-                          className="participant-hint-input"
-                          type="number"
-                          min="0"
-                          step="1"
-                          aria-label={`Hints taken by ${participant.name}`}
-                          value={hintsDraft[hintsKey] ?? String(currentRow?.hintsTaken ?? 0)}
-                          onChange={(event) => setHintsDraft((current) => ({
-                            ...current,
-                            [hintsKey]: event.target.value,
-                          }))}
-                          onBlur={() => void saveHints(participant.uid, currentChallenge)}
-                          onKeyDown={(event) => handleHintKeyDown(event, participant.uid, currentChallenge)}
-                        />
-                      ) : '—'}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
+                <div className="participant-level-cycle">
+                  <button type="button" onClick={() => cycleChallenge(participant.uid, -1)} disabled={selectedIndex <= 0} aria-label="Previous level">
+                    <ChevronLeft size={17} />
+                  </button>
+                  <strong>{selectedChallenge ? `Level ${selectedChallenge.order}: ${selectedChallenge.title || 'Untitled'}` : 'No levels'}</strong>
+                  <button type="button" onClick={() => cycleChallenge(participant.uid, 1)} disabled={selectedIndex >= challenges.length - 1} aria-label="Next level">
+                    <ChevronRight size={17} />
+                  </button>
+                </div>
+                <table className="participant-level-table">
+                  <thead>
+                    <tr><th scope="col">Level</th><th scope="col">Time taken</th><th scope="col">Points</th><th scope="col">Hints taken</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>{selectedChallenge ? String(selectedChallenge.order).padStart(2, '0') : '—'}</td>
+                      <td>{timeTaken}</td>
+                      <td>{selectedRow?.pointsAwarded ?? 0}</td>
+                      <td>
+                        {selectedChallenge ? (
+                          <input
+                            className="participant-hint-input"
+                            type="number"
+                            min="0"
+                            step="1"
+                            aria-label={`Hints taken by ${participant.name}`}
+                            value={hintsDraft[hintsKey] ?? String(selectedRow?.hintsTaken ?? 0)}
+                            onChange={(event) => setHintsDraft((current) => ({
+                              ...current,
+                              [hintsKey]: event.target.value,
+                            }))}
+                            onBlur={() => void saveHints(participant.uid, selectedChallenge)}
+                            onKeyDown={(event) => handleHintKeyDown(event, participant.uid, selectedChallenge)}
+                          />
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                </article>
+              </div>
             )
           })}
         </section>
