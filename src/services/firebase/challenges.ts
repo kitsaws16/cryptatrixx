@@ -57,7 +57,7 @@ export async function saveCompetitionTimes(unlockAt: string, endsAt: string): Pr
 
 export async function startCompetition(unlockAt?: string, endsAt?: string): Promise<CompetitionSettings> {
   let settings = await getCompetitionSettings()
-  if (unlockAt && endsAt && (!settings.unlockAt || !settings.endsAt)) {
+  if (unlockAt && endsAt) {
     settings = await saveCompetitionTimes(unlockAt, endsAt)
   }
   if (!settings.unlockAt) throw new Error('Set the first-challenge unlock date and time first.')
