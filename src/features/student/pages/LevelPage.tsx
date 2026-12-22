@@ -41,6 +41,11 @@ function LevelPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [competitionSettings, setCompetitionSettings] = useState<CompetitionSettings | null>(null)
   const [now, setNow] = useState(0)
+  const [cooldownUntil, setCooldownUntil] = useState(0)
+  const [cooldownMessage, setCooldownMessage] = useState('')
+
+  const cooldownRemaining = Math.max(0, Math.ceil((cooldownUntil - now) / 1000))
+  const onCooldown = cooldownRemaining > 0
 
   useEffect(() => {
     const initialTimer = window.setTimeout(() => setNow(Date.now()), 0)
@@ -162,6 +167,10 @@ function LevelPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (onCooldown) {
+      setCooldownMessage(`Please wait ${cooldownRemaining} second${cooldownRemaining === 1 ? '' : 's'} before submitting again.`)
+      return
+    }
     if (submitting || locked || challengeProgress?.solved) return
 
     setSubmitting(true)
@@ -183,6 +192,8 @@ function LevelPage() {
         }
       })
       setAnswer('')
+      setCooldownUntil(now + 3000)
+      setCooldownMessage('Please wait 3 seconds before submitting again.')
       setFeedback(result.correct
         ? {
           tone: 'correct',
@@ -320,10 +331,15 @@ function LevelPage() {
                     required
                     aria-describedby="answer-note"
                   />
-                  <button className="button button-primary" type="submit" disabled={submitting || answer.length === 0}>
-                    {submitting ? 'Checking…' : 'Check answer'} <ArrowRight size={16} />
+                  <button className="button button-primary" type="submit" disabled={submitting || onCooldown || answer.length === 0}>
+                    {submitting ? 'Checking…' : onCooldown ? `Wait ${cooldownRemaining}s` : 'Check answer'} <ArrowRight size={16} />
                   </button>
                 </div>
+                {onCooldown && (
+                  <p className="form-note answer-cooldown" role="status">
+                    {cooldownMessage || `Please wait ${cooldownRemaining} second${cooldownRemaining === 1 ? '' : 's'} before submitting again.`}
+                  </p>
+                )}
                 {feedback && (
                   <p
                     className={`answer-feedback answer-feedback-${feedback.tone}`}

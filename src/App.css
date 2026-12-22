@@ -327,6 +327,11 @@
 .answer-entry input::placeholder, .auth-form input::placeholder { color: var(--quiet); }
 .form-note { margin-top: 8px; color: var(--quiet); font-size: 10px; }
 .answer-feedback { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; }
+.answer-cooldown {
+  margin: 7px 0 0;
+  color: var(--color-muted-crimson);
+  font-size: 11px;
+}
 .answer-feedback-correct { border-color: #6b303b; color: var(--color-warm-ivory); background: var(--color-burgundy); }
 .answer-feedback-incorrect { border-color: var(--line-strong); color: var(--muted); background: var(--surface-soft); }
 .answer-feedback-error { border-color: var(--color-muted-crimson); color: var(--color-warm-ivory); background: var(--color-burgundy); }
