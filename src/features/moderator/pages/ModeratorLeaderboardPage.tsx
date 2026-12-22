@@ -78,7 +78,13 @@ function ModeratorLeaderboardPage() {
         </div>
         <div className="leaderboard-podium" aria-label="Top three participants">
           {topThree.map((entry, index) => (
-            <article className={`leaderboard-podium-card podium-${index + 1}`} key={index}>
+            <article
+              className={`leaderboard-podium-card podium-${index + 1}${entry.participant.photoURL ? ' has-participant-photo' : ''}`}
+              key={entry.participant.uid}
+              style={entry.participant.photoURL ? {
+                backgroundImage: `linear-gradient(rgba(16, 11, 12, .62), rgba(16, 11, 12, .88)), url(${JSON.stringify(entry.participant.photoURL)})`,
+              } : undefined}
+            >
               <span className="podium-rank">{index + 1}</span>
               <Medal size={20} />
               <strong>{entry.participant.name}</strong>

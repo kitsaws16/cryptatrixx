@@ -163,7 +163,6 @@ function LevelPage() {
   const countdownSeconds = Math.floor((unlockRemaining % 60_000) / 1000)
   const challengeTitle = challenge.title || `Challenge ${challenge.order}`
   const attemptCount = challengeProgress?.attemptCount ?? 0
-  const attemptProgress = Math.min((attemptCount / 3) * 100, 100)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -359,17 +358,7 @@ function LevelPage() {
             <p className="eyebrow">Your progress</p>
             <div className="progress-count">
               <strong>{attemptCount}</strong>
-              <span>{attemptCount < 3 ? `of 3 minimum attempts` : 'attempts · 3 minimum reached'}</span>
-            </div>
-            <div
-              className="progress-track"
-              role="progressbar"
-              aria-label="Minimum attempts used"
-              aria-valuemin={0}
-              aria-valuemax={3}
-              aria-valuenow={Math.min(attemptCount, 3)}
-            >
-              <span style={{ width: `${attemptProgress}%` }} />
+              <span>{attemptCount === 1 ? 'attempt' : 'attempts'}</span>
             </div>
             <div className="puzzle-side-detail">
               <span>Challenge points</span>

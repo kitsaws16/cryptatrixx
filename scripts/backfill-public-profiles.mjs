@@ -36,6 +36,7 @@ for (const userDocument of usersSnapshot.docs) {
     name: profile.name,
     className: profile.className,
     section: profile.section,
+    ...(typeof profile.photoURL === 'string' ? { photoURL: profile.photoURL } : {}),
   }, { merge: true })
   pendingWrites += 1
   backfilled += 1

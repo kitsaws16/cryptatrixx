@@ -24,6 +24,7 @@ export interface LeaderboardProfile {
   name: string
   className: string
   section: string
+  photoURL?: string
 }
 
 function readStudentProfile(data: Record<string, unknown>): StudentAccountProfile {
@@ -59,6 +60,7 @@ async function syncPublicProfile(
     name: profile.name,
     className: profile.className,
     section: profile.section,
+    ...(profile.photoURL ? { photoURL: profile.photoURL } : {}),
   })
 }
 
@@ -145,6 +147,7 @@ export async function listLeaderboardProfiles(): Promise<LeaderboardProfile[]> {
       name: data.name,
       className: data.className,
       section: data.section,
+      photoURL: typeof data.photoURL === 'string' ? data.photoURL : undefined,
     }
   })
 }

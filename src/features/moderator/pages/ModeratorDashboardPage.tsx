@@ -19,6 +19,7 @@ function ModeratorDashboardPage() {
   const [started, setStarted] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
     let active = true
@@ -42,6 +43,11 @@ function ModeratorDashboardPage() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   const progressByParticipant = useMemo(() => {
     const grouped = new Map<string, ModeratorChallengeProgress[]>()
     for (const row of progress) grouped.set(row.studentUid, [...(grouped.get(row.studentUid) ?? []), row])
@@ -60,6 +66,8 @@ function ModeratorDashboardPage() {
         : 'Not started'
     return { participant, solvedCount, points, status }
   })
+  const competitionEnded = Boolean(endsAt && Date.parse(endsAt) <= now)
+  const competitionStatus = competitionEnded ? 'Ended' : started ? 'Live' : 'Not started'
 
   return (
     <div className="content-stack">
@@ -67,7 +75,7 @@ function ModeratorDashboardPage() {
         eyebrow="Moderator workspace"
         title="Competition overview"
         description="A live snapshot of participation and progress."
-        action={<StatusBadge tone={started ? 'success' : 'neutral'}>{started ? 'Competition live' : 'Not started'}</StatusBadge>}
+        action={<StatusBadge tone={competitionEnded ? 'neutral' : started ? 'success' : 'neutral'}>{competitionStatus}</StatusBadge>}
       />
       {error && <p className="auth-error" role="alert">{error}</p>}
       <section className="metric-grid" aria-label="Competition summary">
@@ -99,8 +107,8 @@ function ModeratorDashboardPage() {
           <p className="table-footnote">{participants.length === 0 ? 'No participant profiles available.' : `Showing ${recentParticipants.length} of ${participants.length} participants.`}</p>
         </div>
         <aside className="competition-panel">
-          <p className="eyebrow">Competition controls</p>
-          <div className="competition-panel-title"><h2>CRYPTIX</h2><StatusBadge tone={started ? 'success' : 'neutral'}>{started ? 'Live' : 'Not started'}</StatusBadge></div>
+          <p className="eyebrow">Competition overview</p>
+          <div className="competition-panel-title"><h2>CRYPTIX</h2><StatusBadge tone={competitionEnded ? 'neutral' : started ? 'success' : 'neutral'}>{competitionStatus}</StatusBadge></div>
           <p className="competition-description">Competition schedule and participant progress are loaded from live competition data.</p>
           <div className="competition-detail"><span>Scheduled end</span><strong>{endsAt ? new Date(endsAt).toLocaleString() : '—'}</strong></div>
           <div className="competition-detail"><span>Available levels</span><strong>{levelCount}</strong></div>

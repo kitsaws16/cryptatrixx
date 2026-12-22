@@ -21,6 +21,7 @@ function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [competitionSettings, setCompetitionSettings] = useState<CompetitionSettings | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [now, setNow] = useState(Date.now())
 
   useEffect(() => {
     let active = true
@@ -46,9 +47,23 @@ function DashboardPage() {
     }
   }, [])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   const nextChallenge = challenges.find((challenge) => !progress?.byChallengeId[challenge.id]?.solved)
   const allChallengesSolved = challenges.length > 0 && !nextChallenge
   const attachmentCount = challenges.reduce((total, challenge) => total + challenge.assets.length, 0)
+  const competitionEnded = Boolean(
+    competitionSettings?.endsAt
+    && Date.parse(competitionSettings.endsAt) <= now,
+  )
+  const competitionStatus = competitionEnded
+    ? 'Ended'
+    : competitionSettings?.started
+      ? 'Live'
+      : 'Not started'
 
   return (
     <div className="content-stack">
@@ -56,7 +71,7 @@ function DashboardPage() {
         eyebrow="Student dashboard"
         title={`Good morning, ${profile?.name.split(' ')[0]}.`}
         description="Your next challenge is waiting. Pick up where you left off."
-        action={<StatusBadge tone="success">Competition live</StatusBadge>}
+        action={<StatusBadge tone={competitionEnded ? 'neutral' : competitionSettings?.started ? 'success' : 'neutral'}>{competitionStatus}</StatusBadge>}
       />
       <section className="metric-grid" aria-label="Your competition summary">
         <MetricCard
@@ -83,11 +98,11 @@ function DashboardPage() {
       </section>
       <section className="student-overview-grid">
         <aside className="competition-panel student-next-panel">
-          <p className="eyebrow">Competition controls</p>
+          <p className="eyebrow">Competition overview</p>
           <div className="competition-panel-title">
             <h2>CRYPTIX</h2>
-            <StatusBadge tone={competitionSettings?.started ? 'success' : 'neutral'}>
-              {loading ? 'Loading' : competitionSettings?.started ? 'Live' : 'Not started'}
+            <StatusBadge tone={competitionEnded ? 'neutral' : competitionSettings?.started ? 'success' : 'neutral'}>
+              {loading ? 'Loading' : competitionStatus}
             </StatusBadge>
           </div>
           <p className="competition-description">

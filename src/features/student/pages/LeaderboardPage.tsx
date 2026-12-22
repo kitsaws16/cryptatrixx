@@ -86,7 +86,13 @@ function LeaderboardPage() {
         </div>
         <div className="leaderboard-podium" aria-label="Top three participants">
           {topThree.map((entry, index) => (
-            <article className={`leaderboard-podium-card podium-${index + 1}`} key={entry.profile.uid}>
+            <article
+              className={`leaderboard-podium-card podium-${index + 1}${entry.profile.photoURL ? ' has-participant-photo' : ''}`}
+              key={entry.profile.uid}
+              style={entry.profile.photoURL ? {
+                backgroundImage: `linear-gradient(rgba(16, 11, 12, .62), rgba(16, 11, 12, .88)), url(${JSON.stringify(entry.profile.photoURL)})`,
+              } : undefined}
+            >
               <span className="podium-rank">{index + 1}</span>
               <Medal size={20} />
               <strong>{entry.profile.name}</strong>

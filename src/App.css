@@ -1092,6 +1092,12 @@
   text-align: center;
 }
 
+.leaderboard-podium-card.has-participant-photo {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
 .leaderboard-podium-card.podium-1 {
   border-color: #8f4b53;
   transform: translateY(-8px);
