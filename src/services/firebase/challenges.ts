@@ -25,7 +25,7 @@ export interface CompetitionSettings {
 }
 
 export async function getCompetitionSettings(): Promise<CompetitionSettings> {
-  const snapshot = await getDoc(doc(db, 'competitionSettings', 'current'))
+  const snapshot = await getDocFromServer(doc(db, 'competitionSettings', 'current'))
   if (!snapshot.exists()) return { started: false, unlockAt: null, endsAt: null }
   const data = snapshot.data()
   const unlockAt = data.unlockAt
