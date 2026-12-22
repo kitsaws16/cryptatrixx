@@ -69,7 +69,12 @@ function LeaderboardPage() {
       />
       {error && <p className="auth-error" role="alert">{error}</p>}
       <section className="leaderboard-summary">
-        <div className="leaderboard-callout">
+        <div
+          className={`leaderboard-callout${ownStanding?.profile.photoURL ? ' has-participant-photo' : ''}`}
+          style={ownStanding?.profile.photoURL ? {
+            backgroundImage: `linear-gradient(90deg, rgba(16, 11, 12, .94), rgba(16, 11, 12, .66)), url(${JSON.stringify(ownStanding.profile.photoURL)})`,
+          } : undefined}
+        >
           <span className="leaderboard-callout-icon"><Trophy size={20} /></span>
           <div>
             <p className="eyebrow">Your current standing</p>

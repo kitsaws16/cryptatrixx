@@ -42,26 +42,29 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
   function drag(event: PointerEvent<HTMLDivElement>) {
     if (!dragging) return
     setPan({
-      x: Math.max(-50, Math.min(50, dragStart.current.panX + (event.clientX - dragStart.current.x) / 3)),
-      y: Math.max(-50, Math.min(50, dragStart.current.panY + (event.clientY - dragStart.current.y) / 3)),
+      x: Math.max(-1, Math.min(1, dragStart.current.panX + (event.clientX - dragStart.current.x) / 110)),
+      y: Math.max(-1, Math.min(1, dragStart.current.panY + (event.clientY - dragStart.current.y) / 110)),
     })
   }
 
   async function applyImage() {
     if (!source) return
     const image = await loadImage(source)
-    const maxSize = 1200
-    const scale = Math.min(maxSize / image.naturalWidth, maxSize / image.naturalHeight)
-    const width = Math.max(1, Math.round(image.naturalWidth * scale))
-    const height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const outputSize = 800
+    const zoomScale = zoom / 100
+    const cropSize = Math.min(image.naturalWidth, image.naturalHeight) / zoomScale
+    const centerX = image.naturalWidth / 2 + pan.x * cropSize * 0.35
+    const centerY = image.naturalHeight / 2 + pan.y * cropSize * 0.35
+    const sourceX = Math.max(0, Math.min(image.naturalWidth - cropSize, centerX - cropSize / 2))
+    const sourceY = Math.max(0, Math.min(image.naturalHeight - cropSize, centerY - cropSize / 2))
     const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
+    canvas.width = outputSize
+    canvas.height = outputSize
     const context = canvas.getContext('2d')
     if (!context) return
     context.fillStyle = '#100b0c'
-    context.fillRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
+    context.fillRect(0, 0, outputSize, outputSize)
+    context.drawImage(image, sourceX, sourceY, cropSize, cropSize, 0, 0, outputSize, outputSize)
     onChange(canvas.toDataURL('image/jpeg', 0.82))
   }
 
@@ -83,16 +86,28 @@ export default function ProfilePicturePicker({ value, onChange }: ProfilePicture
             <img
               src={source}
               alt="Profile picture preview"
-              style={{ transform: `translate(${pan.x * 0.15}%, ${pan.y * 0.15}%) scale(${zoom / 100})` }}
+              style={{ transform: `translate(${pan.x * 18}%, ${pan.y * 18}%) scale(${zoom / 100})` }}
             />
           </div>
           <label className="profile-picture-zoom">
             <span>Zoom</span>
-            <input type="range" min="100" max="250" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} />
+            <input type="range" min="100" max="300" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} />
           </label>
-          <button type="button" className="button button-secondary" onClick={() => void applyImage()}>
-            Apply profile picture
-          </button>
+          <div className="profile-picture-actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => {
+                setZoom(100)
+                setPan({ x: 0, y: 0 })
+              }}
+            >
+              Reset
+            </button>
+            <button type="button" className="button button-primary" onClick={() => void applyImage()}>
+              Apply profile picture
+            </button>
+          </div>
         </>
       ) : (
         <p className="profile-picture-empty">No image selected.</p>

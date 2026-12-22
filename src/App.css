@@ -234,6 +234,8 @@
 .profile-picture-preview img { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
 .profile-picture-preview-circle img { object-fit: cover; }
 .profile-picture-zoom { display: grid; gap: 5px; color: var(--muted); font-size: 10px; }
+.profile-picture-zoom input { accent-color: var(--color-muted-crimson); }
+.profile-picture-actions { display: grid; grid-template-columns: 0.7fr 1.3fr; gap: 8px; }
 .profile-picture-empty { color: var(--quiet); font-size: 11px; text-align: center; }
 .profile-picture-disclaimer { color: var(--quiet); font-size: 10px; line-height: 1.5; }
 .header-profile-copy strong { font-size: 12px; font-weight: 650; }
@@ -309,6 +311,11 @@
 .leaderboard-callout strong { display: block; color: var(--ink); font-family: var(--font-cipher); font-size: 29px; font-weight: 600; line-height: 1.2; }
 .leaderboard-callout div > span { color: var(--muted); font-size: 11px; }
 .leaderboard-callout div > span { font-family: var(--font-cipher); }
+.leaderboard-callout.has-participant-photo {
+  background-position: right 18% center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
 .leaderboard-table-wrap { padding-bottom: 13px; }
 .table-scroll { width: 100%; overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }

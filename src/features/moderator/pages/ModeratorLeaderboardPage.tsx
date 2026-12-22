@@ -52,7 +52,12 @@ function ModeratorLeaderboardPage() {
       />
       {error && <p className="auth-error" role="alert">{error}</p>}
       <section className="leaderboard-summary">
-        <div className="leaderboard-callout">
+        <div
+          className={`leaderboard-callout${standings[0]?.participant.photoURL ? ' has-participant-photo' : ''}`}
+          style={standings[0]?.participant.photoURL ? {
+            backgroundImage: `linear-gradient(90deg, rgba(16, 11, 12, .94), rgba(16, 11, 12, .66)), url(${JSON.stringify(standings[0].participant.photoURL)})`,
+          } : undefined}
+        >
           <span className="leaderboard-callout-icon"><Trophy size={20} /></span>
           <div>
             <p className="eyebrow">Leading participant</p>

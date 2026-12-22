@@ -76,8 +76,32 @@ async function getStudentUid(request: Request): Promise<{ uid: string; token: st
 }
 
 async function getModeratorUid(request: Request): Promise<string> {
-  const { uid, payload } = await verifyFirebaseRequest(request)
-  if (payload.moderator !== true) throw new AuthenticationError('Moderator access is required.')
+  const { uid, token, payload } = await verifyFirebaseRequest(request)
+  if (payload.moderator === true) return uid
+
+  const email = payload.email
+  const firebaseClaims = payload.firebase as { sign_in_provider?: unknown } | undefined
+  if (
+    payload.email_verified !== true
+    || typeof email !== 'string'
+    || firebaseClaims?.sign_in_provider !== 'google.com'
+  ) {
+    throw new AuthenticationError('Moderator access is required.')
+  }
+
+  const documentName = encodeURIComponent(email.toLowerCase())
+  const response = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/moderators/${documentName}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  )
+  if (!response.ok) throw new AuthenticationError('Moderator access is required.')
+
+  const document = await response.json() as {
+    fields?: { role?: { stringValue?: unknown } }
+  }
+  if (document.fields?.role?.stringValue !== 'moderator') {
+    throw new AuthenticationError('Moderator access is required.')
+  }
   return uid
 }
 
