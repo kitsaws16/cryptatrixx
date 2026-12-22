@@ -174,6 +174,15 @@ Deno.serve(async (request: Request) => {
       return respond({ serverTime: new Date().toISOString() })
     }
 
+    if (body.action === 'standings') {
+      await getStudentUid(request)
+      const { data, error } = await supabase
+        .from('challenge_progress')
+        .select('student_uid, challenge_id, solved, points_awarded')
+      if (error) throw new Error('Could not load standings.')
+      return respond({ progress: data ?? [] })
+    }
+
     if (body.action === 'participants') {
       await getModeratorUid(request)
       const { data, error } = await supabase

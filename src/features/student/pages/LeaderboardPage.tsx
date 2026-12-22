@@ -1,41 +1,112 @@
 import { Medal, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import MetricCard from '../../../components/ui/MetricCard'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
+import { listPublishedChallenges, listStandingsProgress } from '../../../services/firebase/challenges'
+import { listLeaderboardProfiles, type LeaderboardProfile } from '../../../services/firebase/firestore'
+import { useAuth } from '../../auth/useAuth'
 
-const placeholderEntries = [
-  { rank: 1, name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { rank: 2, name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { rank: 3, name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { rank: 4, name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { rank: 5, name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-]
+interface Standing {
+  profile: LeaderboardProfile
+  points: number
+  levelsSolved: number
+}
 
 function LeaderboardPage() {
+  const { user } = useAuth()
+  const [profiles, setProfiles] = useState<LeaderboardProfile[]>([])
+  const [levelCount, setLevelCount] = useState(0)
+  const [standings, setStandings] = useState<Standing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([listLeaderboardProfiles(), listStandingsProgress(), listPublishedChallenges()])
+      .then(([loadedProfiles, progress, challenges]) => {
+        if (!active) return
+        setProfiles(loadedProfiles)
+        setLevelCount(challenges.length)
+        setStandings(loadedProfiles.map((profile) => {
+          const rows = progress.filter((row) => row.studentUid === profile.uid)
+          return {
+            profile,
+            points: rows.reduce((total, row) => total + row.pointsAwarded, 0),
+            levelsSolved: rows.filter((row) => row.solved).length,
+          }
+        }).sort((a, b) => b.points - a.points || b.levelsSolved - a.levelsSolved || a.profile.name.localeCompare(b.profile.name)))
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load standings.')
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const ownStanding = useMemo(() => standings.find((entry) => entry.profile.uid === user?.uid), [standings, user?.uid])
+  const topThree = standings.slice(0, 3)
+  const remaining = standings.slice(3)
+  const ownRank = ownStanding ? standings.findIndex((entry) => entry.profile.uid === user?.uid) + 1 : null
+
   return (
     <div className="content-stack">
-      <PageHeading eyebrow="Competition standings" title="Leaderboard" description="Every solved level moves you up. Keep an eye on the live standings." action={<StatusBadge tone="neutral">Standings pending</StatusBadge>} />
+      <PageHeading
+        eyebrow="Competition standings"
+        title="Leaderboard"
+        description="Every solved level moves you up. Keep an eye on the live standings."
+        action={<StatusBadge tone={loading ? 'neutral' : 'success'}>{loading ? 'Loading' : 'Live standings'}</StatusBadge>}
+      />
+      {error && <p className="auth-error" role="alert">{error}</p>}
       <section className="leaderboard-summary">
-        <div className="leaderboard-callout"><span className="leaderboard-callout-icon"><Trophy size={20} /></span><div><p className="eyebrow">Your current standing</p><strong>#—</strong><span>— points · — levels solved</span></div></div>
-        <MetricCard label="Participants" value="—" detail="Across all classes" icon={<Medal size={18} />} tone="gold" />
+        <div className="leaderboard-callout">
+          <span className="leaderboard-callout-icon"><Trophy size={20} /></span>
+          <div>
+            <p className="eyebrow">Your current standing</p>
+            <strong>{ownRank ? `#${ownRank}` : '#—'}</strong>
+            <span>{ownStanding?.points.toLocaleString() ?? '—'} points · {ownStanding?.levelsSolved ?? 0} levels solved</span>
+          </div>
+        </div>
+        <MetricCard label="Participants" value={String(profiles.length)} detail="Across all classes" icon={<Medal size={18} />} tone="gold" />
       </section>
       <section className="section-block leaderboard-table-wrap">
-        <div className="section-heading-row"><div><p className="eyebrow">All participants</p><h2>Competition standings</h2></div><span className="muted-copy">Cryptix 2026</span></div>
+        <div className="section-heading-row">
+          <div><p className="eyebrow">All participants</p><h2>Competition standings</h2></div>
+          <span className="muted-copy">Cryptix 2026</span>
+        </div>
         <div className="leaderboard-podium" aria-label="Top three participants">
-          {placeholderEntries.slice(0, 3).map((entry, index) => (
-            <article className={`leaderboard-podium-card podium-${index + 1}`} key={entry.rank}>
+          {topThree.map((entry, index) => (
+            <article className={`leaderboard-podium-card podium-${index + 1}`} key={entry.profile.uid}>
               <span className="podium-rank">{index + 1}</span>
               <Medal size={20} />
-              <strong>{entry.name}</strong>
-              <span>{entry.className}{entry.section}</span>
-              <div><b>—</b><small>points</small></div>
+              <strong>{entry.profile.name}</strong>
+              <span>Class {entry.profile.className}{entry.profile.section}</span>
+              <div><b>{entry.points}</b><small>points</small></div>
             </article>
           ))}
         </div>
-        <div className="table-scroll"><table className="data-table leaderboard-table"><thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">Class</th><th scope="col">Levels solved</th><th scope="col">Points</th></tr></thead><tbody>
-          {placeholderEntries.slice(3).map((entry) => <tr key={entry.rank}><td><span className="rank-number">{entry.rank}</span></td><td><strong>{entry.name}</strong></td><td>{entry.className}{entry.section}</td><td>— / —</td><td className="points-cell">—</td></tr>)}
-        </tbody></table></div>
-        <p className="table-footnote">Live standings will appear when competition results are available.</p>
+        {remaining.length > 0 && (
+          <>
+            <p className="eyebrow">Remaining participants</p>
+            <div className="table-scroll">
+              <table className="data-table leaderboard-table">
+                <thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">Class</th><th scope="col">Levels solved</th><th scope="col">Points</th></tr></thead>
+                <tbody>
+                  {remaining.map((entry, index) => (
+                    <tr key={entry.profile.uid}>
+                      <td><span className="rank-number">{index + 4}</span></td>
+                      <td><strong>{entry.profile.name}</strong></td>
+                      <td>{entry.profile.className}{entry.profile.section}</td>
+                      <td>{entry.levelsSolved} / {levelCount}</td>
+                      <td className="points-cell">{entry.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        <p className="table-footnote">Standings are calculated from saved participant progress.</p>
       </section>
     </div>
   )

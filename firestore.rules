@@ -26,10 +26,10 @@ service cloud.firestore {
       allow create: if isVerifiedSchoolAccount()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
-          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'photoShape', 'uploadedByUid'
+          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'uploadedByUid'
         ])
         && request.resource.data.keys().hasAll([
-          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'photoShape', 'uploadedByUid'
+          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'uploadedByUid'
         ])
         && request.resource.data.name is string
         && request.resource.data.email == request.auth.token.email
@@ -38,7 +38,6 @@ service cloud.firestore {
         && request.resource.data.role == 'student'
         && request.resource.data.profileComplete == false
         && request.resource.data.photoURL is string
-        && request.resource.data.photoShape is string
         && request.resource.data.uploadedByUid is string
         && request.resource.data.uploadedByUid == request.auth.uid;
 
@@ -46,10 +45,10 @@ service cloud.firestore {
         && request.auth.uid == userId
         && resource.data.role == 'student'
         && request.resource.data.keys().hasOnly([
-          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'photoShape', 'uploadedByUid'
+          'name', 'email', 'className', 'section', 'role', 'profileComplete', 'photoURL', 'uploadedByUid'
         ])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'className', 'section', 'profileComplete', 'photoURL', 'photoShape', 'uploadedByUid'
+          'className', 'section', 'profileComplete', 'photoURL', 'uploadedByUid'
         ])
         && request.resource.data.className is string
         && request.resource.data.className.size() > 0
@@ -71,6 +70,18 @@ service cloud.firestore {
         && request.auth.token.email.lower() == moderatorEmail;
       allow list: if false;
       allow write: if false;
+    }
+
+    match /publicProfiles/{userId} {
+      allow get, list: if isVerifiedSchoolAccount();
+      allow create, update: if isVerifiedSchoolAccount()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'className', 'section'])
+        && request.resource.data.keys().hasAll(['name', 'className', 'section'])
+        && request.resource.data.name is string
+        && request.resource.data.className is string
+        && request.resource.data.section is string;
+      allow delete: if false;
     }
 
     match /competitionSettings/{settingsId} {

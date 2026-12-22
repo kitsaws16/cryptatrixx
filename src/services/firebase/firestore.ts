@@ -12,12 +12,18 @@ export interface StudentAccountProfile {
   role: 'student'
   profileComplete: boolean
   photoURL?: string
-  photoShape?: 'circle' | 'square' | 'rectangle'
   uploadedByUid?: string
 }
 
 export interface ParticipantProfile extends StudentAccountProfile {
   uid: string
+}
+
+export interface LeaderboardProfile {
+  uid: string
+  name: string
+  className: string
+  section: string
 }
 
 function readStudentProfile(data: Record<string, unknown>): StudentAccountProfile {
@@ -40,9 +46,6 @@ function readStudentProfile(data: Record<string, unknown>): StudentAccountProfil
     role: 'student',
     profileComplete: data.profileComplete,
     photoURL: typeof data.photoURL === 'string' ? data.photoURL : undefined,
-    photoShape: data.photoShape === 'circle' || data.photoShape === 'square' || data.photoShape === 'rectangle'
-      ? data.photoShape
-      : undefined,
     uploadedByUid: typeof data.uploadedByUid === 'string' ? data.uploadedByUid : undefined,
   }
 }
@@ -67,7 +70,6 @@ export async function getOrCreateStudentProfile(user: User): Promise<StudentAcco
     role: 'student',
     profileComplete: false,
     photoURL: '',
-    photoShape: 'circle',
     uploadedByUid: user.uid,
   }
   await setDoc(profileRef, profile)
@@ -79,7 +81,6 @@ export async function completeStudentProfile(
   className: string,
   section: string,
   photoURL?: string,
-  photoShape?: 'circle' | 'square' | 'rectangle',
 ): Promise<void> {
   const normalizedClassName = className.trim()
   const normalizedSection = section.trim()
@@ -95,8 +96,12 @@ export async function completeStudentProfile(
     section: normalizedSection,
     profileComplete: true,
     ...(photoURL ? { photoURL } : {}),
-    ...(photoShape ? { photoShape } : {}),
     uploadedByUid: uid,
+  })
+  await setDoc(doc(db, 'publicProfiles', uid), {
+    name: (await getDoc(doc(db, 'users', uid))).data()?.name,
+    className: normalizedClassName,
+    section: normalizedSection,
   })
 }
 
@@ -108,4 +113,24 @@ export async function listParticipants(): Promise<ParticipantProfile[]> {
     uid: participantDoc.id,
     ...readStudentProfile(participantDoc.data()),
   }))
+}
+
+export async function listLeaderboardProfiles(): Promise<LeaderboardProfile[]> {
+  const snapshot = await getDocs(collection(db, 'publicProfiles'))
+  return snapshot.docs.map((profileDoc) => {
+    const data = profileDoc.data()
+    if (
+      typeof data.name !== 'string'
+      || typeof data.className !== 'string'
+      || typeof data.section !== 'string'
+    ) {
+      throw new Error('A leaderboard profile is invalid.')
+    }
+    return {
+      uid: profileDoc.id,
+      name: data.name,
+      className: data.className,
+      section: data.section,
+    }
+  })
 }

@@ -122,6 +122,13 @@ export interface ModeratorChallengeProgress {
   hintsTaken: number
 }
 
+export interface StandingsProgress {
+  studentUid: string
+  challengeId: string
+  solved: boolean
+  pointsAwarded: number
+}
+
 export interface ChallengeSubmissionResult {
   challengeId: string
   correct: boolean
@@ -360,6 +367,23 @@ export async function listModeratorChallengeProgress(): Promise<ModeratorChallen
     solvedAt: row.solved_at,
     startedAt: row.started_at,
     hintsTaken: row.hints_taken ?? 0,
+  }))
+}
+
+export async function listStandingsProgress(): Promise<StandingsProgress[]> {
+  const { data, error } = await getSupabaseClient()
+    .functions
+    .invoke<{ progress: Array<{ student_uid: string; challenge_id: string; solved: boolean; points_awarded: number }> }>(
+      'challenge-api',
+      { body: { action: 'standings' } },
+    )
+  if (error) throw new Error(await getChallengeApiErrorMessage(error))
+  if (!data || !Array.isArray(data.progress)) throw new Error('The challenge service returned invalid standings.')
+  return data.progress.map((row) => ({
+    studentUid: row.student_uid,
+    challengeId: row.challenge_id,
+    solved: row.solved,
+    pointsAwarded: row.points_awarded,
   }))
 }
 

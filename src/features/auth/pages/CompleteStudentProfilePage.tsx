@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import BrandMark from '../../../components/ui/BrandMark'
 import { useAuth } from '../useAuth'
 import { completeStudentProfile } from '../../../services/firebase/firestore'
-import ProfilePicturePicker, { type ProfilePictureShape } from '../components/ProfilePicturePicker'
+import ProfilePicturePicker from '../components/ProfilePicturePicker'
 
 function CompleteStudentProfilePage() {
   const { user, profile, refreshProfile } = useAuth()
@@ -14,7 +14,6 @@ function CompleteStudentProfilePage() {
   const [pending, setPending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [photoURL, setPhotoURL] = useState('')
-  const [photoShape, setPhotoShape] = useState<ProfilePictureShape>('circle')
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -27,7 +26,7 @@ function CompleteStudentProfilePage() {
         setErrorMessage('Choose and apply a profile picture before continuing.')
         return
       }
-      await completeStudentProfile(user.uid, className, section, photoURL, photoShape)
+      await completeStudentProfile(user.uid, className, section, photoURL)
       if (!await refreshProfile()) {
         setErrorMessage('Your profile was saved, but could not be reloaded. Please try again.')
         return
@@ -57,11 +56,7 @@ function CompleteStudentProfilePage() {
           <form onSubmit={handleSubmit} className="auth-form">
             <ProfilePicturePicker
               value={photoURL}
-              shape={photoShape}
-              onChange={(value, shape) => {
-                setPhotoURL(value)
-                setPhotoShape(shape)
-              }}
+              onChange={(value) => setPhotoURL(value)}
             />
             <p className="profile-picture-disclaimer">
               Do not upload personal pictures. Uploading inappropriate pictures will result in immediate disqualification and may be reported to the authorities.
