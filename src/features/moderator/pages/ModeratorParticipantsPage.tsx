@@ -136,7 +136,7 @@ function ModeratorParticipantsPage() {
       <PageHeading
         eyebrow="Moderator workspace"
         title="Participants"
-        description="Monitor live challenge progress and record hints given through Discord."
+        description="Monitor live challenge progress and record hints given through WhatsApp."
         action={<StatusBadge tone="success">Live progress</StatusBadge>}
       />
       {error && <p className="auth-error" role="alert">{error}</p>}

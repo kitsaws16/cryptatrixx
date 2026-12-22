@@ -9,7 +9,7 @@ function BrandMark({ subtitle = "Crypt Team" }: BrandMarkProps) {
     <div className="brand-mark">
       <span className="brand-mark-icon" aria-hidden="true"><KeyRound size={18} /></span>
       <span className="brand-mark-copy">
-        <strong><span className="brand-crypt">Cryp</span><span>tix</span></strong>
+        <strong><span className="brand-crypt">CRYP</span><span>TIX</span></strong>
         {subtitle && <span>{subtitle}</span>}
       </span>
     </div>

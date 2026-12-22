@@ -1,37 +1,68 @@
 import { Medal, Trophy, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import MetricCard from '../../../components/ui/MetricCard'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
-
-const placeholderEntries = [
-  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-  { name: 'Participant Name', className: 'Class', section: '—', levelsSolved: null, points: null },
-]
+import { listModeratorChallengeProgress, listPublishedChallenges, type ModeratorChallengeProgress } from '../../../services/firebase/challenges'
+import { listParticipants, type ParticipantProfile } from '../../../services/firebase/firestore'
 
 function ModeratorLeaderboardPage() {
+  const [participants, setParticipants] = useState<ParticipantProfile[]>([])
+  const [progress, setProgress] = useState<ModeratorChallengeProgress[]>([])
+  const [levelCount, setLevelCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([listParticipants(), listModeratorChallengeProgress(), listPublishedChallenges()])
+      .then(([loadedParticipants, loadedProgress, challenges]) => {
+        if (!active) return
+        setParticipants(loadedParticipants)
+        setProgress(loadedProgress)
+        setLevelCount(challenges.length)
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load standings.')
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const standings = useMemo(() => {
+    return participants.map((participant) => {
+      const rows = progress.filter((row) => row.studentUid === participant.uid)
+      return {
+        participant,
+        points: rows.reduce((total, row) => total + row.pointsAwarded, 0),
+        levelsSolved: rows.filter((row) => row.solved).length,
+      }
+    }).sort((a, b) => b.points - a.points || b.levelsSolved - a.levelsSolved || a.participant.name.localeCompare(b.participant.name))
+  }, [participants, progress])
+
+  const topThree = standings.slice(0, 3)
+  const remaining = standings.slice(3)
   return (
     <div className="content-stack">
       <PageHeading
         eyebrow="Competition standings"
         title="Participant leaderboard"
         description="Monitor live rankings and participant progress across all classes."
-        action={<StatusBadge tone="neutral">Standings pending</StatusBadge>}
+        action={<StatusBadge tone="success">{loading ? 'Loading' : 'Live standings'}</StatusBadge>}
       />
+      {error && <p className="auth-error" role="alert">{error}</p>}
       <section className="leaderboard-summary">
         <div className="leaderboard-callout">
           <span className="leaderboard-callout-icon"><Trophy size={20} /></span>
           <div>
             <p className="eyebrow">Leading participant</p>
-            <strong>Participant Name</strong>
-            <span>— points · — levels solved</span>
+            <strong>{standings[0]?.participant.name ?? '—'}</strong>
+            <span>{standings[0]?.points.toLocaleString() ?? '—'} points · {standings[0]?.levelsSolved ?? 0} levels solved</span>
           </div>
         </div>
         <MetricCard
           label="Participants"
-          value="—"
+          value={String(participants.length)}
           detail="Across all classes"
           icon={<Users size={18} />}
           tone="gold"
@@ -46,13 +77,13 @@ function ModeratorLeaderboardPage() {
           <span className="muted-copy">Cryptix 2026</span>
         </div>
         <div className="leaderboard-podium" aria-label="Top three participants">
-          {placeholderEntries.slice(0, 3).map((entry, index) => (
+          {topThree.map((entry, index) => (
             <article className={`leaderboard-podium-card podium-${index + 1}`} key={index}>
               <span className="podium-rank">{index + 1}</span>
               <Medal size={20} />
-              <strong>{entry.name}</strong>
-              <span>{entry.className}{entry.section}</span>
-              <div><b>—</b><small>points</small></div>
+              <strong>{entry.participant.name}</strong>
+              <span>Class {entry.participant.className}{entry.participant.section}</span>
+              <div><b>{entry.points}</b><small>points</small></div>
             </article>
           ))}
         </div>
@@ -69,21 +100,21 @@ function ModeratorLeaderboardPage() {
               </tr>
             </thead>
             <tbody>
-              {placeholderEntries.slice(3).map((entry, index) => (
+              {remaining.map((entry, index) => (
                 <tr key={index}>
                   <td>
                     <span className="rank-number">{index + 4}</span>
                   </td>
-                  <td><strong>{entry.name}</strong></td>
-                  <td>{entry.className}{entry.section}</td>
-                  <td>— / —</td>
-                  <td className="points-cell">—</td>
+                  <td><strong>{entry.participant.name}</strong></td>
+                  <td>{entry.participant.className}{entry.participant.section}</td>
+                  <td>{entry.levelsSolved} / {levelCount}</td>
+                  <td className="points-cell">{entry.points}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="table-footnote">Live standings will appear when competition results are available.</p>
+        <p className="table-footnote">Standings are calculated from saved participant progress.</p>
       </section>
     </div>
   )

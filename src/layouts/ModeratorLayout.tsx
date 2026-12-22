@@ -4,7 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/ui/BrandMark'
 import { useAuth } from '../features/auth/useAuth'
 import { signOut } from '../services/firebase/auth'
-import { getCompetitionSettings } from '../services/firebase/challenges'
+import { getCompetitionSettings, getServerTime } from '../services/firebase/challenges'
 
 function ModeratorLayout() {
   const navigate = useNavigate()
@@ -15,14 +15,15 @@ function ModeratorLayout() {
   useEffect(() => {
     let active = true
     let timer = 0
-    void getCompetitionSettings().then((settings) => {
+    void Promise.all([getCompetitionSettings(), getServerTime()]).then(([settings, serverNow]) => {
       if (!active) return
+      const clockOffset = serverNow - Date.now()
       const update = () => {
         if (!settings.started || !settings.endsAt) {
           setRemainingTime('00:00:00')
           return
         }
-        const remaining = Math.max(0, Date.parse(settings.endsAt) - Date.now())
+        const remaining = Math.max(0, Date.parse(settings.endsAt) - (Date.now() + clockOffset))
         const hours = Math.floor(remaining / 3_600_000)
         const minutes = Math.floor((remaining % 3_600_000) / 60_000)
         const seconds = Math.floor((remaining % 60_000) / 1000)
@@ -30,6 +31,8 @@ function ModeratorLayout() {
       }
       update()
       timer = window.setInterval(update, 1000)
+    }).catch(() => {
+      if (active) setRemainingTime('00:00:00')
     })
     return () => {
       active = false
@@ -91,7 +94,7 @@ function ModeratorLayout() {
       <footer className="site-footer">
         <span className="footer-side-text">Cryptix · Moderator workspace</span>
         <span className="footer-clock" aria-label="Competition time remaining">{remainingTime}</span>
-        <span className="footer-side-text">Preview data</span>
+        <span className="footer-side-text">Moderator workspace</span>
       </footer>
     </div>
   )

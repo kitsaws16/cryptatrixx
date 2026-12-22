@@ -170,6 +170,10 @@ Deno.serve(async (request: Request) => {
       return respond({ error: 'Invalid challenge request.' }, 400)
     }
 
+    if (body.action === 'time') {
+      return respond({ serverTime: new Date().toISOString() })
+    }
+
     if (body.action === 'participants') {
       await getModeratorUid(request)
       const { data, error } = await supabase

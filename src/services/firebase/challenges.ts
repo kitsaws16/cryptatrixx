@@ -24,6 +24,17 @@ export interface CompetitionSettings {
   endsAt: string | null
 }
 
+export async function getServerTime(): Promise<number> {
+  const { data, error } = await getSupabaseClient()
+    .functions
+    .invoke<{ serverTime: string }>('challenge-api', { body: { action: 'time' } })
+  if (error) throw new Error(await getChallengeApiErrorMessage(error))
+  if (!data || typeof data.serverTime !== 'string' || !Number.isFinite(Date.parse(data.serverTime))) {
+    throw new Error('The challenge service returned invalid server time.')
+  }
+  return Date.parse(data.serverTime)
+}
+
 export async function getCompetitionSettings(): Promise<CompetitionSettings> {
   const snapshot = await getDocFromServer(doc(db, 'competitionSettings', 'current'))
   if (!snapshot.exists()) return { started: false, unlockAt: null, endsAt: null }
