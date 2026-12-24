@@ -65,12 +65,12 @@ function LoginPage() {
           <p className="eyebrow">Think clearly. Look closer.</p>
           <h1>Every clue<br />opens a door.</h1>
           <p className="auth-intro-copy">A school-wide puzzle challenge for curious minds. Follow the clues, solve each level, and see how far your reasoning takes you.</p>
-          <div className="auth-note"><ShieldCheck size={18} /><span>For verified @tagoreint.com Google accounts</span></div>
+          <div className="auth-note"><ShieldCheck size={18} /><span>For verified Google accounts</span></div>
         </div>
         <section className="auth-panel" aria-labelledby="student-login-title">
           <p className="eyebrow">Student access</p>
           <h2 id="student-login-title">Welcome back</h2>
-          <p className="auth-panel-copy">Sign in with your school Google account to continue the hunt.</p>
+          <p className="auth-panel-copy">Sign in with your Google account to continue the hunt.</p>
           <form onSubmit={handleGoogleSignIn} className="auth-form">
             <button type="submit" className="button button-primary button-wide" disabled={pending}>
               <GoogleIcon />
@@ -78,7 +78,7 @@ function LoginPage() {
             </button>
           </form>
           {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
-          <p className="auth-footnote">Only verified @tagoreint.com accounts can access student pages.</p>
+          <p className="auth-footnote">Only verified Google accounts can access student pages.</p>
         </section>
       </section>
       <footer className="auth-footer"><span>Cryptix · School Edition</span><a href="/mod/login" onClick={openModeratorLogin}>Moderator sign in</a></footer>

@@ -9,11 +9,9 @@ import {
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from './config'
 
-const SCHOOL_EMAIL_SUFFIX = '@tagoreint.com'
-
 export class UnauthorizedSchoolAccountError extends Error {
   constructor() {
-    super('Use a verified Google account ending in @tagoreint.com.')
+    super('Use a verified Google account.')
     this.name = 'UnauthorizedSchoolAccountError'
   }
 }
@@ -27,7 +25,7 @@ export class UnauthorizedModeratorAccountError extends Error {
 
 export function isAuthorizedSchoolAccount(user: User): boolean {
   return user.emailVerified
-    && Boolean(user.email?.endsWith(SCHOOL_EMAIL_SUFFIX))
+    && Boolean(user.email)
     && user.providerData.some((provider) => provider.providerId === 'google.com')
 }
 

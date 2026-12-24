@@ -66,7 +66,7 @@ async function syncPublicProfile(
 
 export async function getOrCreateStudentProfile(user: User): Promise<StudentAccountProfile> {
   if (!isAuthorizedSchoolAccount(user) || !user.email) {
-    throw new Error('A verified @tagoreint.com Google account is required.')
+    throw new Error('A verified Google account is required.')
   }
 
   const profileRef = doc(db, 'users', user.uid)

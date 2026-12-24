@@ -6,7 +6,7 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email is string
-        && request.auth.token.email.matches('^[^@]+@tagoreint\\.com$');
+        && request.auth.token.email.size() > 0;
     }
 
     function isModerator() {

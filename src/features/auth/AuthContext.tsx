@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true
       }
       if (!isAuthorizedSchoolAccount(currentUser)) {
-        throw new Error('Use an approved moderator Google account or a verified @tagoreint.com student account.')
+        throw new Error('Use an approved moderator Google account or a verified student account.')
       }
 
       const currentProfile = await getOrCreateStudentProfile(currentUser)
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setUser(null)
                 setRole(null)
                 setProfile(null)
-                setError('You were signed out. Use a verified Google account ending in @tagoreint.com.')
+                setError('You were signed out. Use a verified Google account.')
               }
               return
             }

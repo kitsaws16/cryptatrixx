@@ -62,10 +62,10 @@ async function getStudentUid(request: Request): Promise<{ uid: string; token: st
       typeof uid !== 'string'
       || payload.email_verified !== true
       || typeof payload.email !== 'string'
-      || !/^[^@]+@tagoreint\.com$/i.test(payload.email)
+      || payload.email.length === 0
       || firebaseClaims?.sign_in_provider !== 'google.com'
     ) {
-      throw new AuthenticationError('Sign in with a verified @tagoreint.com Google account.')
+      throw new AuthenticationError('Sign in with a verified Google account.')
     }
 
     return { uid, token }
