@@ -1,5 +1,5 @@
 import { Medal, Trophy } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import MetricCard from '../../../components/ui/MetricCard'
 import PageHeading from '../../../components/ui/PageHeading'
 import StatusBadge from '../../../components/ui/StatusBadge'
@@ -95,8 +95,8 @@ function LeaderboardPage() {
               className={`leaderboard-podium-card podium-${index + 1}${entry.profile.photoURL ? ' has-participant-photo' : ''}`}
               key={entry.profile.uid}
               style={entry.profile.photoURL ? {
-                backgroundImage: `linear-gradient(rgba(16, 11, 12, .62), rgba(16, 11, 12, .88)), url(${JSON.stringify(entry.profile.photoURL)})`,
-              } : undefined}
+                '--participant-photo': `url(${JSON.stringify(entry.profile.photoURL)})`,
+              } as CSSProperties : undefined}
             >
               <span className="podium-rank">{index + 1}</span>
               <Medal size={20} />
