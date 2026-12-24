@@ -335,7 +335,8 @@
 .site-footer { display: grid; min-height: 56px; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 0 max(28px, calc((100vw - 1180px) / 2)); border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 .site-footer .footer-side-text { justify-self: start; width: fit-content; padding: 5px 9px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted); text-decoration: none; }
 .site-footer .footer-side-text:last-child { justify-self: end; }
-.footer-clock { justify-self: center; color: var(--ink); font-family: var(--font-cipher); font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+.footer-clock { display: grid; justify-items: center; justify-self: center; color: var(--ink); font-family: var(--font-cipher); font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: 2px; line-height: 1.1; }
+.footer-clock small { margin-top: 3px; color: var(--muted); font-family: var(--font-cipher); font-size: 8px; letter-spacing: 1px; }
 .site-footer a, .auth-footer a { color: var(--muted); text-decoration: none; }
 .leaderboard-summary { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(220px, .7fr); gap: 14px; }
 .leaderboard-callout { display: flex; min-height: 142px; align-items: center; gap: 18px; padding: 22px; border: 1px solid #552630; border-radius: 7px; background: #1b1013; }
@@ -1154,8 +1155,9 @@
 .leaderboard-podium-card.has-participant-photo::before {
   background-image: var(--participant-photo);
   background-position: center;
-  background-size: cover;
+  background-size: contain;
   background-repeat: no-repeat;
+  background-color: rgba(16, 11, 12, .72);
 }
 
 .leaderboard-podium-card.has-participant-photo::after {

@@ -93,7 +93,9 @@ function ModeratorLayout() {
       <main className="page-content"><Outlet /></main>
       <footer className="site-footer">
         <span className="footer-side-text">Cryptix · Moderator workspace</span>
-        <span className="footer-clock" aria-label="Competition time remaining">{remainingTime}</span>
+        <span className="footer-clock" aria-label={`Competition time remaining, UTC+5:30: ${remainingTime}`}>
+          {remainingTime}<small>UTC+5:30</small>
+        </span>
         <span className="footer-side-text">Moderator workspace</span>
       </footer>
     </div>
