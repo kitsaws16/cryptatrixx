@@ -30,26 +30,7 @@ export function getSupabaseClient(): SupabaseClient {
   if (!client) {
     const { url, publishableKey } = getSettings()
     client = createClient(url, publishableKey, {
-      accessToken: async () => {
-        const user = auth.currentUser
-        if (!user) {
-          if (import.meta.env.DEV) {
-            console.warn('[Supabase] No signed-in Firebase user is available.')
-          }
-          return null
-        }
-
-        const tokenResult = await user.getIdTokenResult(true)
-        if (import.meta.env.DEV) {
-          console.info('[Supabase] Firebase token claims:', {
-            role: tokenResult.claims.role,
-            moderator: tokenResult.claims.moderator,
-            signInProvider: tokenResult.signInProvider,
-          })
-        }
-
-        return tokenResult.token
-      },
+      accessToken: async () => auth.currentUser?.getIdToken(true) ?? null,
     })
   }
   return client
