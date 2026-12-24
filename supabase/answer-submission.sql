@@ -10,8 +10,11 @@ create table if not exists public.challenge_progress (
   attempt_count integer not null default 0 check (attempt_count >= 0),
   solved boolean not null default false,
   points_awarded integer not null default 0 check (points_awarded >= 0),
+  started_at timestamptz,
+  hints_taken integer not null default 0,
   solved_at timestamptz,
-  primary key (student_uid, challenge_id)
+  primary key (student_uid, challenge_id),
+  constraint challenge_progress_hints_taken_check check (hints_taken >= 0)
 );
 
 alter table public.challenge_progress
@@ -43,6 +46,7 @@ grant all on table public.challenge_answers to service_role;
 
 revoke all on table public.challenge_progress, public.challenge_attempts from anon, authenticated;
 grant all on table public.challenge_progress, public.challenge_attempts to service_role;
+grant usage, select on sequence public.challenge_attempts_id_seq to service_role;
 
 drop policy if exists "Approved moderators can manage challenge answers"
 on public.challenge_answers;
