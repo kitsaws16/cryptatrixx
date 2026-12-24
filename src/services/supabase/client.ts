@@ -36,9 +36,7 @@ export async function assertModeratorSupabaseClaims(): Promise<void> {
   const role = result.claims.role
   const moderator = result.claims.moderator
 
-  if (import.meta.env.DEV) {
-    console.info('[Supabase/Firebase] Moderator token claims:', { role, moderator })
-  }
+  console.info('[Supabase/Firebase] Moderator token claims:', { role, moderator })
 
   if (role !== 'authenticated' || moderator !== true) {
     throw new Error(
