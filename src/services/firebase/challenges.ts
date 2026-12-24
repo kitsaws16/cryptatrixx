@@ -14,7 +14,7 @@ import {
   type DocumentData,
 } from 'firebase/firestore'
 import { auth, db } from './config'
-import { getSupabaseClient, getSupabaseSettings } from '../supabase/client'
+import { assertModeratorSupabaseClaims, getSupabaseClient, getSupabaseSettings } from '../supabase/client'
 
 const CHALLENGE_ASSETS_BUCKET = 'challenge-assets'
 
@@ -529,6 +529,17 @@ async function removeUploadedAssets(assets: ChallengeAsset[], cause: unknown): P
 
 export async function saveChallenge(input: SaveChallengeInput): Promise<Challenge> {
   const uploadedAssets: ChallengeAsset[] = []
+
+  await assertModeratorSupabaseClaims()
+  const { error: answerTableSetupError } = await getSupabaseClient()
+    .from('challenge_answers')
+    .select('challenge_id')
+    .limit(1)
+  if (answerTableSetupError) {
+    throw new Error(
+      `Supabase challenge-answer setup check failed: ${answerTableSetupError.message}. Confirm Firebase Third-party Auth, the answer-submission SQL, grants, and RLS policy.`,
+    )
+  }
 
   await getDocFromServer(doc(db, 'challenges', input.id))
 
