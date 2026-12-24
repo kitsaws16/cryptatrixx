@@ -1136,32 +1136,12 @@
 }
 
 .leaderboard-podium-card.has-participant-photo {
-  background:
-    linear-gradient(155deg, rgba(163, 59, 69, 0.14), transparent 55%),
-    var(--surface);
-}
-
-.leaderboard-podium-card.has-participant-photo::before,
-.leaderboard-podium-card.has-participant-photo::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 58%;
-  pointer-events: none;
-}
-
-.leaderboard-podium-card.has-participant-photo::before {
-  background-image: var(--participant-photo);
+  background-image:
+    linear-gradient(rgba(16, 11, 12, .18), rgba(16, 11, 12, .72)),
+    var(--participant-photo);
   background-position: center;
-  background-size: contain;
+  background-size: cover;
   background-repeat: no-repeat;
-  background-color: rgba(16, 11, 12, .72);
-}
-
-.leaderboard-podium-card.has-participant-photo::after {
-  background: linear-gradient(rgba(16, 11, 12, .30), rgba(16, 11, 12, .72));
 }
 
 .leaderboard-podium-card > * {

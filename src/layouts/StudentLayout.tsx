@@ -18,25 +18,34 @@ function StudentLayout() {
   useEffect(() => {
     let active = true
     let timer = 0
-    void Promise.all([getCompetitionSettings(), getServerTime()]).then(([settings, serverNow]) => {
-      if (!active) return
-      const clockOffset = serverNow - Date.now()
-      const update = () => {
+    void (async () => {
+      try {
+        const settings = await getCompetitionSettings()
+        let serverNow = Date.now()
+        try {
+          serverNow = await getServerTime()
+        } catch {
+          // Device time is a safe fallback if the server-time endpoint is unavailable.
+        }
+        if (!active) return
         if (!settings.started || !settings.endsAt) {
-          setRemainingTime('00:00:00')
+          setRemainingTime('NOT STARTED')
           return
         }
-        const remaining = Math.max(0, Date.parse(settings.endsAt) - (Date.now() + clockOffset))
-        const hours = Math.floor(remaining / 3_600_000)
-        const minutes = Math.floor((remaining % 3_600_000) / 60_000)
-        const seconds = Math.floor((remaining % 60_000) / 1000)
-        setRemainingTime([hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':'))
+        const clockOffset = serverNow - Date.now()
+        const update = () => {
+          const remaining = Math.max(0, Date.parse(settings.endsAt!) - (Date.now() + clockOffset))
+          const hours = Math.floor(remaining / 3_600_000)
+          const minutes = Math.floor((remaining % 3_600_000) / 60_000)
+          const seconds = Math.floor((remaining % 60_000) / 1000)
+          setRemainingTime([hours, minutes, seconds].map((value) => String(value).padStart(2, '0')).join(':'))
+        }
+        update()
+        timer = window.setInterval(update, 1000)
+      } catch {
+        if (active) setRemainingTime('UNAVAILABLE')
       }
-      update()
-      timer = window.setInterval(update, 1000)
-    }).catch(() => {
-      if (active) setRemainingTime('00:00:00')
-    })
+    })()
     return () => {
       active = false
       window.clearInterval(timer)

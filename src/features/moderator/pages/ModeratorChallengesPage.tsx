@@ -314,7 +314,11 @@ function ModeratorChallengesPage() {
       <PageHeading
         eyebrow="Moderator workspace"
         title="Challenge editor"
-        description="Create and organize the puzzles students will solve."
+        description={
+          competitionStarted
+            ? 'The competition is live. New challenges remain available for students and are appended to the challenge sequence.'
+            : 'Create and organize the puzzles students will solve.'
+        }
         action={<span className="challenge-editor-badge">Firestore + Supabase Storage</span>}
       />
 
